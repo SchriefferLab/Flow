@@ -2,7 +2,7 @@
 
 Flow 是一款面向 Android 9 及以上 ARM64 设备的个人 VPN 客户端。它使用 Android VpnService 和 Mihomo，支持 Clash YAML 订阅、本地文件导入、分应用代理、域名规则、双跳和局域网代理共享。
 
-项目不提供节点或订阅。使用前请准备自己的配置。当前版本为 **v0.9.0 测试版**，可从下方的开发说明构建安装包。
+项目不提供节点或订阅。使用前请准备自己的配置。当前版本为 **v0.9.1 测试版**，可从下方的开发说明构建安装包。
 
 首次启动为浅色。可在设置中选择浅色或深色，手动选择会保留。
 
@@ -10,7 +10,7 @@ Flow 是一款面向 Android 9 及以上 ARM64 设备的个人 VPN 客户端。�
 
 未连接和正在连接时，首页隐藏实时速度和网站检测。VPN 连接后，回到首页会经当前代理访问 speed.cloudflare.com，验证 HTTPS 并读取 256 字节。结果只反映该站点的可达性。设置底部的作者头像随安装包提供，点按在外部打开 [GitHub 主页](https://github.com/SchriefferLab)。
 
-长按选项约 0.8 秒可查看说明。输入框保留长按粘贴操作，长按上方小标题查看填写说明。手机和平板可横竖屏切换，宽屏首页采用左右分栏。使用 Python Playwright 和 Edge 运行 `python tests/layout.py` 检查布局、主题动画、开关和长按交互。
+长按选项可查看说明，弹出时间跟随 Android 的长按设置。输入框保留长按粘贴操作，长按上方小标题查看填写说明。手机和平板可横竖屏切换，宽屏首页采用左右分栏。使用 Python Playwright 和 Edge 运行 `python tests/layout.py` 检查布局、主题动画、开关和长按交互。
 
 ## 使用
 
@@ -35,7 +35,7 @@ Flow 是一款面向 Android 9 及以上 ARM64 设备的个人 VPN 客户端。�
 ## 在 Windows 上构建
 
 
-PowerShell 7.4+、JDK 17、Android SDK 34、Build Tools 34.0.0、Python 3、curl。设置 JAVA_HOME、ANDROID_HOME，项目目录运行 `pwsh -File build.ps1`。首次下载固定 SHA256 的依赖并生成本地调试签名。输出 build/Flow-0.9-arm64.apk。不要把测试签名用于正式发布。
+PowerShell 7.4+、JDK 17、Android SDK 34、Build Tools 34.0.0、Python 3、curl。设置 JAVA_HOME、ANDROID_HOME，项目目录运行 `pwsh -File build.ps1`。首次下载固定 SHA256 的依赖并生成本地调试签名。输出 build/Flow-0.9.1-arm64.apk。不要把测试签名用于正式发布。
 
 ```powershell
 git clone https://github.com/SchriefferLab/Flow.git

@@ -34,14 +34,15 @@ with sync_playwright() as w:
     def act(a):
         loc(a).click()
         p.wait_for_timeout(450)
+    p.evaluate("FlowNative.longPressTimeout=()=>300")
     def hold(a):
         b=loc(a)
         b.scroll_into_view_if_needed()
         b.hover()
         p.mouse.down()
-        p.wait_for_timeout(600)
+        p.wait_for_timeout(155)
         assert not p.locator('.assist').is_visible()
-        p.wait_for_timeout(300)
+        p.wait_for_timeout(240)
         p.mouse.up()
         assert p.locator('.assist').is_visible() and len(p.locator('.explain p').inner_text())>10,a
         p.wait_for_timeout(390)
@@ -65,6 +66,26 @@ with sync_playwright() as w:
     act('close')
     assert p.evaluate('calls')==['home','home']
     p.evaluate("vpnState(0,false,{},'demo')")
+    # A system long press starts the original animations once, without waiting for the fallback.
+    assert loc('settings').evaluate("""el=>{
+        const event=name=>el.dispatchEvent(new PointerEvent(name,{bubbles:true,isPrimary:true,pointerType:'touch'}))
+        event('pointerdown')
+        event('contextmenu')
+        event('contextmenu')
+        event('pointerup')
+        return [...document.querySelectorAll('.assist,.bubble')].map(e=>e.getAnimations().map(a=>a.effect.getTiming().duration))
+    }""")==[[360],[420]]
+    p.wait_for_timeout(500)
+    assert p.locator('.assist').is_visible()
+    assert not p.locator('.bubble').evaluate('e=>e.getAnimations().length')
+    p.locator('.explain button').click()
+    p.locator('.assist').wait_for(state='hidden')
+    loc('settings').evaluate("""el=>{
+        for(const name of ['pointerdown','pointercancel','contextmenu'])
+            el.dispatchEvent(new PointerEvent(name,{bubbles:true,isPrimary:true,pointerType:'touch'}))
+    }""")
+    p.wait_for_timeout(500)
+    assert p.locator('.assist').is_hidden()
     hold('settings')
     act('settings')
     hold('line')

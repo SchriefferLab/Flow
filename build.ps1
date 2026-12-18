@@ -37,7 +37,7 @@ python -c "import sys,zipfile; a=zipfile.ZipFile(sys.argv[1]); z=zipfile.ZipFile
 if (!(Test-Path flow.keystore)) {
  & "$bin/keytool.exe" -genkeypair -keystore flow.keystore -alias trial -storepass android -keypass android -dname CN=LocalTrial -keyalg RSA -validity 3650
 }
-$out='build/Flow-0.9-arm64.apk'
+$out='build/Flow-0.9.1-arm64.apk'
 if($Probe){$out='build/Probe.apk'}
 if($UiProbe){$out='build/UiProbe.apk'}
 & "$bin/java.exe" -jar "$bt/lib/apksigner.jar" sign --ks flow.keystore --ks-pass pass:android --out $out "$dir/aligned.apk"

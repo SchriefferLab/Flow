@@ -189,7 +189,7 @@ html,body,#flow-stage{margin:0;padding:0;height:100%;overflow:hidden}
 #flow-ios .site[data-state="可用"]{color:var(--blue)}
 #flow-ios .site[data-state="不可用"]{color:#ce4247}
 #flow-ios.night .site[data-state="不可用"]{color:#ff9197}
-#flow-ios .assist{position:absolute;inset:0;z-index:15;background:#07133266}
+#flow-ios .assist{user-select:none;-webkit-user-select:none;position:absolute;inset:0;z-index:15;background:#07133266}
 #flow-ios .bubble{position:absolute;width:min(360px,calc(100% - 32px));transform-origin:var(--arrow) 0}
 #flow-ios .bubble.above{transform-origin:var(--arrow) 100%}
 #flow-ios .bubble:before{content:"";position:absolute;top:-6px;left:calc(var(--arrow) - 7px);width:14px;height:14px;transform:rotate(45deg);background:var(--paper);border-radius:3px}
@@ -790,6 +790,11 @@ function placeHelp(el){
 }
 window.addEventListener('resize',()=>{cancelHold();hideHelp()})
 function cancelHold(){clearTimeout(hold);holding=null}
+function triggerHold(){
+ const el=holding
+ cancelHold()
+ if(el?.isConnected&&assist.hidden)explain(el)
+}
 function explain(el){
  let key=el.dataset.a||el.dataset.rate||el.dataset.help||''
  if(!(key in guide))key=key.replace(/\d+$/,'')
@@ -807,7 +812,7 @@ function explain(el){
  placeHelp(el)
  api.helpShade?.(true,reduce.matches)
  if(!reduce.matches){
-  assist.animate([{opacity:0},{opacity:1}],{duration:360,easing:'ease-in-out'})
+  assist.animate([{backgroundColor:'transparent'},{backgroundColor:'#07133266'}],{duration:360,easing:'ease-in-out'})
   const offset=bubble.classList.contains('above')?14:-14
   bubble.animate([{transform:'translateY('+offset+'px) scale(.88)',opacity:0},{transform:'translateY(0) scale(1)',opacity:1}],{duration:420,easing:'cubic-bezier(.18,.72,.25,1)'})
  }
@@ -819,11 +824,18 @@ root.addEventListener('pointerdown',e=>{
  const el=e.target.closest('[data-a],[data-rate],[data-help],.row,.label,input')
  if(!el)return
  origin=[e.clientX,e.clientY];holding=el
- hold=setTimeout(()=>{if(holding&&el.isConnected)explain(el)},800)
+ // Touch uses the system contextmenu signal. Keep a fallback for WebViews
+ // that omit it on non-selectable elements, and for mouse-only previews.
+ const delay=api.longPressTimeout?(api.longPressTimeout()+(e.pointerType==='touch'?150:0)):500
+ hold=setTimeout(triggerHold,Math.max(0,delay-(performance.now()-e.timeStamp)))
 },true)
 root.addEventListener('pointermove',e=>{if(holding&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>9)cancelHold()},true)
 for(const evt of ['pointerup','pointercancel','scroll'])root.addEventListener(evt,cancelHold,true)
-root.addEventListener('contextmenu',e=>{if(!e.target.matches('input'))e.preventDefault()})
+root.addEventListener('contextmenu',e=>{
+ if(e.target.matches('input'))return
+ e.preventDefault()
+ if(holding&&holding.contains(e.target))triggerHold()
+})
 root.addEventListener('click',e=>{
  if(!assist.hidden||ignoreClick){
   e.stopImmediatePropagation();e.preventDefault()

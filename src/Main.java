@@ -220,6 +220,7 @@ public class Main extends Activity {
  public void onBackPressed(){web.evaluateJavascript("window.goBack && goBack()",v->{if(!"true".equals(v))moveTaskToBack(true);});}
  protected void onDestroy(){ready=false;if(dimmer!=null)dimmer.cancel();if(palette!=null)palette.cancel();web.destroy();super.onDestroy();}
  public class Api {
+  @JavascriptInterface public int longPressTimeout(){return ViewConfiguration.getLongPressTimeout();}
   @JavascriptInterface public void copy(String text){
    ui.post(()->{getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Flow",text));toast("已复制诊断");});
   }
