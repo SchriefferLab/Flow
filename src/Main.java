@@ -281,11 +281,11 @@ public class Main extends Activity {
   }
   @JavascriptInterface public boolean online(){return onlineSource;}
   @JavascriptInterface public int links(){return linkCount;}
-  @JavascriptInterface public void deleteNode(int index,int selected){
+  @JavascriptInterface public void deleteNodes(String indices,int selected){
    Profile.work.execute(()->{
     if(Tunnel.since!=0||Tunnel.pending){toast("请先断开 Flow 再删除节点");js("deleted(false)");return;}
     try{
-     int next=Profile.remove(Main.this,index,selected);
+     int next=Profile.remove(Main.this,new JSONArray(indices),selected);
      listNodes();js("deleted(true,"+next+")");
     }catch(Exception e){toast("删除失败");js("deleted(false)");}
    });

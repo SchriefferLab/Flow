@@ -12,7 +12,12 @@ with sync_playwright() as w:
     pickFile:()=>{names=['Local'];setTimeout(()=>importDone(true),20)},
     links:()=>names.filter(n=>n!=='Local').length,
     measure:()=>setTimeout(()=>measured([150,151,-1]),30),
-    deleteNode:(i,j)=>{names.splice(i,1);setTimeout(()=>deleted(true,Math.max(0,j-1)),20)},
+    deleteNodes:(json,j)=>{
+        const ids=JSON.parse(json)
+        if(window.rejectDelete){setTimeout(()=>deleted(false),20);return}
+        names=names.filter((n,i)=>!ids.includes(i))
+        setTimeout(()=>deleted(true,Math.max(0,Math.min(j-ids.filter(i=>i<j).length,names.length-1))),20)
+    },
     applyUpdate:ok=>{if(ok){names=['Tokyo','Hong Kong','Local'];setTimeout(()=>importDone(true),20)}},
     download:()=>setTimeout(()=>previewUpdate({local:false,added:2,removed:0,total:2}),20)}
     </script>"""
@@ -77,12 +82,34 @@ with sync_playwright() as w:
     assert p.evaluate("JSON.parse(saved).selected[0]")=='b.b'
     assert p.evaluate("JSON.parse(saved).node")==1
     saved=p.evaluate("saved")
-    act('nodes','manage','erase0','cancelDelete','erase0','confirmDelete')
+    act('nodes')
+    assert p.locator('[data-a=manage]').bounding_box()['x'] < p.locator('[data-a=test]').bounding_box()['x']
+    act('manage')
+    assert p.locator('[data-a=erase]').is_disabled()
+    act('groupMark0')
+    assert p.locator('.nodeTitle[aria-checked=true]').count()==2
+    act('markAll')
+    assert p.locator('.nodeTitle[aria-checked=true]').count()==3
+    act('markAll','groupMark2','mark0','erase','cancelDelete')
+    assert p.evaluate('names')==['Tokyo','Hong Kong','Local']
+    assert p.locator('.nodeTitle[aria-checked=true]').count()==2
+    act('manage','manage')
+    assert p.locator('.nodeTitle[aria-checked=true]').count()==0
+    act('mark2','mark0','erase')
+    assert p.evaluate("goBack()")
+    assert p.locator('[data-a=erase]').inner_text()=='删除 (2)'
+    p.evaluate('window.rejectDelete=true')
+    act('erase','confirmDelete')
     p.locator("[data-a=confirmDelete]").wait_for(state="hidden")
+    assert p.locator('.nodeTitle[aria-checked=true]').count()==2
+    p.evaluate('window.rejectDelete=false')
+    act('erase','confirmDelete')
+    p.locator("[data-a=confirmDelete]").wait_for(state="hidden")
+    assert p.evaluate('names')==['Hong Kong']
+    assert p.evaluate('!JSON.parse(saved).multi && JSON.parse(saved).node===0')
     assert 'Hong Kong' in p.locator('[data-a=nodes]').inner_text()
-    act('erase0','confirmDelete')
-    p.locator("[data-a=confirmDelete]").wait_for(state="hidden")
-    act('erase0','confirmDelete')
+    assert '151 ms' in p.locator('[data-a=nodes] .fair').inner_text()
+    act('mark0','erase','confirmDelete')
     p.locator('.sheet').wait_for(state='hidden')
     assert '添加订阅' in p.locator('[data-a=nodes]').inner_text()
     p.set_content(ui.replace('<body>','<body>'+mock.replace("saved='{}', names=[]","saved='"+saved+"',names=['Tokyo','Hong Kong']")))

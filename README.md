@@ -2,7 +2,19 @@
 
 Flow 是一款面向 Android 9 及以上 ARM64 设备的个人 VPN 客户端。它使用 Android VpnService 和 Mihomo，支持 Clash YAML 订阅、本地文件导入、分应用代理、域名规则、双跳和局域网代理共享。
 
-项目不提供节点或订阅。使用前请准备自己的配置。当前版本为 **v0.9.1 测试版**，可从下方的开发说明构建安装包。
+[下载 v0.9.2 正式版 APK](https://github.com/SchriefferLab/Flow/releases/download/v0.9.2/Flow-0.9.2-arm64-release.apk) · [版本说明与校验文件](https://github.com/SchriefferLab/Flow/releases/tag/v0.9.2)
+
+项目不提供节点或订阅。使用前请准备自己的配置。
+
+## 安装与升级
+
+- 适用于 Android 9 及以上的 ARM64 设备，包名为 `io.flowvpn.mobile`，版本码为 12。
+- 此版本使用独立的正式签名，包含从此前本地测试签名到正式签名的轮换记录。使用原测试版的用户可先尝试覆盖安装。若系统拒绝升级，请先保留原安装和订阅来源，卸载会清除本地配置。
+- 正式版签名证书 SHA-256 为 `1f9cfde6cd1e6f74506465c58b63aad328c4fb8ee721676eb01aec63af1c6793`。安装包文件的 SHA-256 见发布页的 `SHA256SUMS.txt`。
+
+## v0.9.2 更新
+
+选择节点时，左侧可编辑，右侧可测速。编辑支持跨来源勾选、分组全选和全部选中。批量删除需要再次确认，未删除节点保留对应的测速结果。
 
 首次启动为浅色。可在设置中选择浅色或深色，手动选择会保留。
 
@@ -15,7 +27,7 @@ Flow 是一款面向 Android 9 及以上 ARM64 设备的个人 VPN 客户端。�
 ## 使用
 
 1. 打开「设置 → 添加订阅」，粘贴可信的 HTTPS Clash YAML 链接，或点击「从文件导入」选择本地 Clash YAML（不超过 3 MB，允许无扩展名）。链接订阅与本地文件各保存一组，导入只替换同组数据。仅使用 proxies 列表，不导入策略组、机场规则或独立 proxy-providers。测速为到服务器的 TCP 建连耗时，不代表完整代理时延。
-2. 首页点击节点，选择「编辑节点」并确认可删除单个节点。重新导入或更新订阅时，来源中仍存在的节点会再次出现。延迟不超过 150 ms 为绿色，更高为黄色，连接失败或超时为红色。规则模式默认所有未匹配流量走所选节点。在「规则设置」添加域名后缀，子域名自动匹配，较长规则优先。全局模式忽略这些规则。默认仅配置 IPv4。
+2. 首页点击节点，左侧「编辑节点」支持逐个勾选、分组全选、全部选中及批量删除。点击删除后核对数量并确认。右侧「测试延迟」可测试所有节点。重新导入或更新订阅时，来源中仍存在的节点会再次出现。延迟不超过 150 ms 为绿色，更高为黄色，连接失败或超时为红色。规则模式默认所有未匹配流量走所选节点。在「规则设置」添加域名后缀，子域名自动匹配，较长规则优先。全局模式忽略这些规则。默认仅配置 IPv4。
 3. 分应用代理支持仅所选应用或排除所选应用。仅列出有桌面入口的应用，返回设置后应用名单生效。Flow 自身排除在隧道之外。
 4. 点击电源键并接受系统 VPN 请求会取代当前手机 VPN。若当前电脑依赖手机 VPN，请先准备备用网络。通知可断开。隧道启动后，通过认证的本地代理发起 Cloudflare HTTPS 验证。线路可用只代表该代理请求成功。
 5. 系统开启热点或 USB 网络共享后，在 Flow 中打开对应开关。连接 VPN 后，另一台设备填入页面中的 HTTP 或 SOCKS5 代理地址和端口 7897，用户名 flow，密码见手机页面。仅使用可信局域网，默认每次连接重新生成密码。不自动接管其他设备全部流量，忽略代理的程序可能直连。关闭 Flow 共享不会关闭系统热点。没有识别出网卡时不会监听全部地址。
@@ -34,8 +46,7 @@ Flow 是一款面向 Android 9 及以上 ARM64 设备的个人 VPN 客户端。�
 
 ## 在 Windows 上构建
 
-
-PowerShell 7.4+、JDK 17、Android SDK 34、Build Tools 34.0.0、Python 3、curl。设置 JAVA_HOME、ANDROID_HOME，项目目录运行 `pwsh -File build.ps1`。首次下载固定 SHA256 的依赖并生成本地调试签名。输出 build/Flow-0.9.1-arm64.apk。不要把测试签名用于正式发布。
+PowerShell 7.4+、JDK 17、Android SDK 34、Build Tools 34.0.0、Python 3、curl。设置 JAVA_HOME、ANDROID_HOME，项目目录运行 `pwsh -File build.ps1`。首次下载固定 SHA256 的依赖并生成本地调试签名。输出 build/Flow-0.9.2-arm64.apk。自行构建的测试包与正式版签名不同，不能直接覆盖正式版。维护者使用 `-Release` 和本地签名材料生成正式 APK，仓库不包含任何签名密钥。
 
 ```powershell
 git clone https://github.com/SchriefferLab/Flow.git
@@ -57,4 +68,4 @@ python -X utf8 tests/layout.py
 
 ## 依赖
 
-本项目采用 GPL-3.0。JNI 接口适配 [Clash Meta for Android v2.11.38](https://github.com/MetaCubeX/ClashMetaForAndroid/tree/v2.11.38)，构建从其 arm64 发布包提取 libbridge.so 和 libclash.so。使用 [SnakeYAML 2.3](https://bitbucket.org/snakeyaml/snakeyaml)（Apache-2.0）解析 YAML。仓库仅包含 Flow 源码与资源。构建脚本会下载并校验依赖，第三方组件遵循各自的许可证。
+本项目采用 GPL-3.0。JNI 接口适配 [Clash Meta for Android v2.11.38](https://github.com/MetaCubeX/ClashMetaForAndroid/tree/v2.11.38)，构建从其 arm64 发布包提取 libbridge.so 和 libclash.so。使用 [SnakeYAML 2.3](https://bitbucket.org/snakeyaml/snakeyaml)（Apache-2.0）解析 YAML。[Mihomo 对应源码](https://github.com/MetaCubeX/mihomo/tree/af0c8cd6fe314e01cad8bb6bfbe3df717262a1a0) 位于上游 Android 项目的子模块。发布页提供 Flow 及上述依赖的源码归档与许可文件。构建脚本会下载并校验依赖，第三方组件遵循各自的许可证。

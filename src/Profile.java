@@ -144,17 +144,34 @@ final class Profile {
   state.put("multi",false).put("entry",-1);
   prefs.edit().putString("ui",state.toString()).apply();
  }
- static int remove(Context c,int index,int selected)throws Exception{
+ static synchronized int remove(Context c,JSONArray indices,int selected)throws Exception{
   JSONObject old=read(c);
   JSONArray nodes=old.getJSONArray("nodes"),remaining=new JSONArray();
-  int split=linkCount(old);
-  if(index<0||index>=nodes.length())throw new IOException();
-  for(int i=0;i<nodes.length();i++)if(i!=index)remaining.put(nodes.get(i));
-  if(index<split)split--;
-  persist(c,new JSONObject().put("nodes",remaining).put("links",split)
-    .put("url",split==0?"":old.optString("url")));
-  int next=Math.max(0,Math.min(remaining.length()-1,selected>index?selected-1:selected));
-  select(c,next);
+  int split=linkCount(old),links=0,next=0;
+  if(indices.length()==0||indices.length()>nodes.length()||selected<0||selected>=nodes.length())throw new IOException();
+  BitSet removed=new BitSet(nodes.length());
+  for(int i=0;i<indices.length();i++){
+   int index=indices.getInt(i);
+   if(index<0||index>=nodes.length()||removed.get(index))throw new IOException();
+   removed.set(index);
+  }
+  SharedPreferences prefs=c.getSharedPreferences("flow",0);
+  JSONObject state=new JSONObject(prefs.getString("ui","{}"));
+  int entry=state.optInt("entry",-1),newEntry=-1;
+  for(int i=0;i<nodes.length();i++){
+   if(removed.get(i))continue;
+   if(i<split)links++;
+   if(i<selected)next++;
+   if(i==entry)newEntry=remaining.length();
+   remaining.put(nodes.get(i));
+  }
+  next=Math.max(0,Math.min(next,remaining.length()-1));
+  state.put("node",next);
+  if(newEntry<0||newEntry==next)state.put("multi",false).put("entry",-1);
+  else state.put("entry",newEntry);
+  persist(c,new JSONObject().put("nodes",remaining).put("links",links)
+    .put("url",links==0?"":old.optString("url")));
+  prefs.edit().putString("ui",state.toString()).apply();
   return next;
  }
  static synchronized void persist(Context c,JSONObject next)throws Exception{

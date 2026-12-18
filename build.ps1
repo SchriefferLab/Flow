@@ -1,4 +1,5 @@
-param([switch]$Probe,[switch]$UiProbe)
+param([switch]$Probe,[switch]$UiProbe,[switch]$Release)
+if($Release -and ($Probe -or $UiProbe)){throw 'Release signing is not available for probe builds.'}
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 Set-Location $PSScriptRoot
@@ -34,11 +35,25 @@ if($UiProbe){$files+='tests/UiProbe.java'}
 & "$bin/java.exe" -cp "$bt/lib/d8.jar" com.android.tools.r8.D8 --min-api 28 --lib $jar --output "$dir/dex" "$dir/code.jar" build/yaml.jar
 python -c "import sys,zipfile; a=zipfile.ZipFile(sys.argv[1]); z=zipfile.ZipFile(sys.argv[3],'w'); [z.writestr(i.filename,a.read(i),compress_type=i.compress_type) for i in a.infolist()];z.write(sys.argv[2],'classes.dex');[z.writestr(n,c.read(n),compress_type=zipfile.ZIP_DEFLATED) for c in [zipfile.ZipFile('build/core.apk')] for n in ['lib/arm64-v8a/libbridge.so','lib/arm64-v8a/libclash.so']];z.close()" "$dir/app.apk" "$dir/dex/classes.dex" "$dir/packed.apk"
 & "$bt/zipalign.exe" -f -p 4 "$dir/packed.apk" "$dir/aligned.apk"
-if (!(Test-Path flow.keystore)) {
- & "$bin/keytool.exe" -genkeypair -keystore flow.keystore -alias trial -storepass android -keypass android -dname CN=LocalTrial -keyalg RSA -validity 3650
+$signer="$bt/lib/apksigner.jar"
+if($Release){
+ $keys=Join-Path $env:LOCALAPPDATA 'Flow/Signing'
+ $out='build/Flow-0.9.2-arm64-release.apk'
+ $secret=Get-Content -LiteralPath "$keys/release.dpapi" -Raw | ConvertTo-SecureString
+ try{
+  $env:FLOW_SIGN_PASS=[System.Net.NetworkCredential]::new('', $secret).Password
+  & "$bin/java.exe" -jar $signer sign --ks "$keys/flow-release.p12" --ks-key-alias flow --ks-pass env:FLOW_SIGN_PASS --lineage "$keys/flow.lineage" --rotation-min-sdk-version 28 --v1-signing-enabled false --v2-signing-enabled false --v4-signing-enabled false --debuggable-apk-permitted false --out $out "$dir/aligned.apk"
+ }finally{
+  Remove-Item Env:FLOW_SIGN_PASS -ErrorAction SilentlyContinue
+  $secret.Dispose()
+ }
+}else{
+ if (!(Test-Path flow.keystore)) {
+  & "$bin/keytool.exe" -genkeypair -keystore flow.keystore -alias trial -storepass android -keypass android -dname CN=LocalTrial -keyalg RSA -validity 3650
+ }
+ $out='build/Flow-0.9.2-arm64.apk'
+ if($Probe){$out='build/Probe.apk'}
+ if($UiProbe){$out='build/UiProbe.apk'}
+ & "$bin/java.exe" -jar $signer sign --ks flow.keystore --ks-pass pass:android --out $out "$dir/aligned.apk"
 }
-$out='build/Flow-0.9.1-arm64.apk'
-if($Probe){$out='build/Probe.apk'}
-if($UiProbe){$out='build/UiProbe.apk'}
-& "$bin/java.exe" -jar "$bt/lib/apksigner.jar" sign --ks flow.keystore --ks-pass pass:android --out $out "$dir/aligned.apk"
-& "$bin/java.exe" -jar "$bt/lib/apksigner.jar" verify $out
+& "$bin/java.exe" -jar $signer verify --verbose --print-certs $out

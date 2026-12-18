@@ -50,8 +50,17 @@ public class UiProbe extends Main {
     Profile.importStream(this,new ByteArrayInputStream(yaml.getBytes("UTF-8")),"");
     JSONObject merged=Profile.read(this);
     if(Profile.linkCount(merged)!=2||merged.getJSONArray("nodes").length()!=4)throw new AssertionError();
-    if(Profile.remove(this,0,3)!=2)throw new AssertionError();
-    Profile.remove(this,0,2);
+    try{Profile.remove(this,new JSONArray("[0,4]"),3);throw new AssertionError();}
+    catch(IOException expected){}
+    if(Profile.read(this).getJSONArray("nodes").length()!=4)throw new AssertionError();
+    prefs.edit().putString("ui",new JSONObject(prefs.getString("ui","{}"))
+      .put("multi",true).put("entry",2).put("node",1).toString()).apply();
+    if(Profile.remove(this,new JSONArray("[3,0]"),1)!=0)throw new AssertionError();
+    JSONObject after=new JSONObject(prefs.getString("ui","{}"));
+    if(!after.getBoolean("multi")||after.getInt("entry")!=1||Profile.linkCount(Profile.read(this))!=1)throw new AssertionError();
+    if(Profile.remove(this,new JSONArray("[1]"),0)!=0||new JSONObject(prefs.getString("ui","{}")).getBoolean("multi"))throw new AssertionError();
+    Profile.importStream(this,new ByteArrayInputStream(yaml.getBytes("UTF-8")),"");
+    Profile.remove(this,new JSONArray("[0]"),1);
     Profile.data=null;
     JSONObject restored=Profile.read(this);
     if(Profile.linkCount(restored)!=0||restored.getJSONArray("nodes").length()!=2||!restored.optString("url").isEmpty())throw new AssertionError();
