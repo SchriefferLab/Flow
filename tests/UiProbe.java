@@ -1,0 +1,82 @@
+package io.flowvpn.mobile;
+import java.io.*;
+import android.os.*;
+import android.util.Log;
+import org.json.*;
+public class UiProbe extends Main {
+ public void onCreate(Bundle b){
+  super.onCreate(b);
+  ui.postDelayed(()->{
+   names="[\"香港 01\",\"东京 01\",\"新加坡 01\"]";linkCount=2;
+   js("refreshFlow();document.querySelector('[data-a=split]').click();goBack()");
+  },7000);
+  ui.postDelayed(()->js("document.querySelector('[data-a=line]').click()"),7600);
+  ui.postDelayed(()->js("document.querySelector('[data-a=multi]').click()"),8200);
+  ui.postDelayed(()->web.evaluateJavascript("[document.querySelectorAll('button[data-a^=via]').length,JSON.parse(FlowNative.state()).multi]",v->Log.i("FlowUI","candidates and enabled="+v)),8800);
+  ui.postDelayed(()->js("goBack()"),10000);
+  ui.postDelayed(()->web.evaluateJavascript("document.querySelector('[data-a=multi]').getAttribute('aria-checked')",v->Log.i("FlowUI","after cancel="+v)),10600);
+  ui.postDelayed(()->{
+   Log.i("FlowUI","alpha="+web.getAlpha()+" ready="+ready+" enabled="+web.isEnabled());
+   web.evaluateJavascript("document.querySelector('[data-a=settings]').click();JSON.parse(FlowNative.apps()).length>0",v->Log.i("FlowUI","apps="+v));
+  },2300);
+  ui.postDelayed(()->web.evaluateJavascript("document.getAnimations().forEach(a=>a.finish());let im=new Image();im.src='https://icons.flow.invalid/'+JSON.parse(FlowNative.apps())[0][0];window.probeImage=im",null),2700);
+  ui.postDelayed(()->web.evaluateJavascript("document.querySelector('[data-a=apps]').click()",null),3000);
+  ui.postDelayed(()->web.evaluateJavascript("document.getAnimations().forEach(a=>a.finish());let sw=document.querySelector('[data-a=split]');if(sw&&sw.getAttribute('aria-checked')==='false')sw.click();document.querySelectorAll('.appIcon').forEach(x=>x.loading='eager')",null),3800);
+  ui.postDelayed(()->web.evaluateJavascript("[document.querySelectorAll('.appIcon').length,probeImage.naturalWidth,document.querySelector('.sheet').getAttribute('aria-label')]",v->Log.i("FlowUI","page="+v+" alpha="+web.getAlpha()+" enabled="+web.isEnabled())),6100);
+  ui.postDelayed(()->web.evaluateJavascript("Array.from(document.querySelectorAll('.appIcon')).map(x=>x.naturalWidth).filter(x=>x>0).length",v->Log.i("FlowUI","loaded icons="+v)),6600);
+  Profile.work.execute(()->{
+   try{
+    for(boolean keep:new boolean[]{true,false}){
+     JSONObject options=new JSONObject().put("hot",true).put("usb",true).put("keepSharing",keep);
+     Tunnel.afterDisconnect(options);
+     if(options.getBoolean("hot")!=keep||options.getBoolean("usb")!=keep)throw new AssertionError();
+    }
+    Log.i("FlowUI","sharing preferences passed");
+    Profile.sharePassword(this,true,true,true);
+    String retained=Profile.secret;
+    Profile.secret="";
+    Profile.sharePassword(this,true,true,false);
+    if(!retained.equals(Profile.secret))throw new AssertionError();
+    Profile.sharePassword(this,false,true,false);
+    if(retained.equals(Profile.secret))throw new AssertionError();
+    Log.i("FlowUI","encrypted password restore and reset passed");
+    String yaml="proxies:\n - {name: Test, type: http, server: 127.0.0.1, port: 18080}\n - {name: Second, type: http, server: 127.0.0.1, port: 18081}";
+    Profile.importStream(this,new ByteArrayInputStream(yaml.getBytes("UTF-8")),"");
+    try{Profile.importStream(this,new ByteArrayInputStream("proxies: []".getBytes()),"");throw new AssertionError();}
+    catch(IOException expected){}
+    Profile.data=null;
+    Log.i("FlowUI","saved after rejection="+Profile.read(this).getJSONArray("nodes").length());
+    Profile.importStream(this,new ByteArrayInputStream(yaml.getBytes("UTF-8")),"https://example.invalid/list");
+    Profile.importStream(this,new ByteArrayInputStream(yaml.getBytes("UTF-8")),"");
+    JSONObject merged=Profile.read(this);
+    if(Profile.linkCount(merged)!=2||merged.getJSONArray("nodes").length()!=4)throw new AssertionError();
+    if(Profile.remove(this,0,3)!=2)throw new AssertionError();
+    Profile.remove(this,0,2);
+    Profile.data=null;
+    JSONObject restored=Profile.read(this);
+    if(Profile.linkCount(restored)!=0||restored.getJSONArray("nodes").length()!=2||!restored.optString("url").isEmpty())throw new AssertionError();
+    if(Profile.linkCount(new JSONObject().put("nodes",new JSONArray().put(new JSONObject())).put("url","https://example.invalid"))!=1)throw new AssertionError();
+    Log.i("FlowUI","groups, replace, delete, legacy, encrypted reload passed");
+    JSONObject preview=Profile.stage(this,new ByteArrayInputStream(yaml.getBytes("UTF-8")),"https://example.invalid/new");
+    if(Profile.read(this).getJSONArray("nodes").length()!=2||preview.getInt("added")!=2)throw new AssertionError();
+    Profile.staged=null;
+    JSONObject cfg=new JSONObject().put("node",1).put("entry",0).put("multi",true).put("v6",true).put("doh",true)
+      .put("fallback",false).put("probePort",Check.port()).put("relayPort",Check.port());
+    Profile.load(this,restored,cfg,new JSONObject().put("relay","127.0.0.1"));
+    Profile.core.nativeQueryTrafficTotal();Profile.core.nativeQueryTrafficNow();
+    if(Check.unpack(0x40000064)!=1024)throw new AssertionError();
+    try(java.net.ServerSocket input=new java.net.ServerSocket(18080,2,java.net.InetAddress.getByName("127.0.0.1"))){
+     input.setSoTimeout(3500);
+     Check.workers.execute(()->{try{Check.request(cfg.optInt("probePort"),false);}catch(Exception expected){}});
+     try(java.net.Socket socket=input.accept()){
+      socket.setSoTimeout(2000);
+      String request=Check.line(socket.getInputStream());
+      if(!request.startsWith("CONNECT 127.0.0.1:18081 "))throw new AssertionError(request);
+      Log.i("FlowUI","DNS dual-stack config, stats, preview, probe via two hops passed");
+     }
+    }finally{Profile.core.nativeReset();}
+   }catch(Throwable t){Log.e("FlowUI","error",t);}
+  });
+ }
+
+}

@@ -1,0 +1,927 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file: https://icons.flow.invalid; script-src 'unsafe-inline'; style-src 'unsafe-inline'"><body><div id="flow-stage" class="viz-dotted-background">
+ <div id="flow-ios" aria-label="Flow 手机界面"></div>
+</div>
+<style>
+#flow-stage{padding:14px 0}
+#flow-ios{--ink:#121c31;--sub:#59687e;--paper:#fff;--base:#f4f7fc;--line:#e5ebf3;--blue:#0768db;--tone:var(--blue);--r:23px;position:relative;isolation:isolate;overflow:hidden;margin:auto;color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.01em}
+#flow-ios *{box-sizing:border-box}
+#flow-ios button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s,background .2s}
+#flow-ios button:active{transform:scale(.96)}
+#flow-ios svg{display:block;flex:none}
+#flow-ios .bar,#flow-ios .row,#flow-ios .flex{display:flex;align-items:center;gap:10px}
+#flow-ios .bar{justify-content:space-between;padding:27px 23px 0}
+#flow-ios .brand{font:700 29px/1.1 -apple-system,"Segoe UI",sans-serif;letter-spacing:-1.3px;gap:7px}
+#flow-ios .circle{display:grid;place-items:center;background:var(--paper);width:44px;height:44px;border-radius:50%;box-shadow:0 3px 12px #1c41610d}
+
+
+#flow-ios .power{position:relative;border-radius:50%;width:164px;height:164px;display:grid;place-items:center;margin:auto;color:var(--tone);background:linear-gradient(150deg,#ffffff99,transparent 64%),radial-gradient(circle at 60% 100%,color-mix(in srgb,var(--tone) 21%,var(--paper)),var(--paper) 84%);box-shadow:inset 0 0 0 2px #ffffff91,inset 1px -5px 9px #4884c122,0 12px 26px color-mix(in srgb,var(--tone) 20%,transparent),0 0 0 11px #ffffff40,0 0 0 12px #ffffff7a,0 0 0 24px #ffffff26}
+
+
+@keyframes flowspin{to{transform:rotate(360deg)}}
+#flow-ios .status{font-weight:600;font-size:22px;margin:41px 0 5px}
+#flow-ios small,#flow-ios .sub{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+#flow-ios .group{margin:0 19px 15px;background:var(--paper);border-radius:var(--r);box-shadow:0 4px 20px #172f5607}
+#flow-ios .row{width:100%;padding:0 16px;min-height:64px;text-align:left}
+#flow-ios .row+.row{border-top:1px solid var(--line)}
+#flow-ios .grow{flex:1}
+#flow-ios .tile{border-radius:11px;width:36px;height:36px;background:color-mix(in srgb,var(--blue) 10%,var(--paper));color:var(--blue);display:grid;place-items:center;font:600 13px "Segoe UI",sans-serif}
+#flow-ios .segment{display:flex;background:var(--line);padding:3px;border-radius:13px}
+#flow-ios .segment button{min-width:56px;height:38px;font-size:14px;border-radius:10px;color:var(--sub)}
+#flow-ios .segment button[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 4px #1628441c;color:var(--ink);font-weight:600}
+
+
+
+
+#flow-ios .veil{position:absolute;inset:0;z-index:3;background:#08193050;opacity:0}
+#flow-ios>div:first-child{padding-top:var(--status,0px)}
+#flow-ios .sheet{position:absolute;bottom:0;left:0;z-index:4;background:var(--base);border-radius:32px 32px 0 0;width:100%;overflow:hidden;transform:translateY(101%);box-shadow:0 -5px 30px #0c203011}
+#flow-ios .pageBody{padding:8px 0 27px;width:100%;height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+#flow-ios .slideOut{position:absolute;top:0;left:0;pointer-events:none}
+#flow-ios .sheet:before{content:"";width:35px;height:4px;position:absolute;left:calc(50% - 17.5px);top:9px;border-radius:4px;background:var(--sub);opacity:.34;z-index:1}
+#flow-ios .sheet .bar{padding:7px 21px 16px;font-size:20px;font-weight:600}
+#flow-ios .link{color:var(--blue);font-size:15px;min-height:44px}
+#flow-ios .label{margin:20px 31px 9px;color:var(--sub);font-size:13px}
+#flow-ios .switch{display:flex;align-items:center;width:46px;height:28px;background:var(--line);border-radius:20px;padding:3px}
+#flow-ios .cta{display:block;width:calc(100% - 38px);margin:22px auto 10px;color:white;background:#0976ec;border-radius:16px;height:50px;font-weight:600}
+@media(max-height:590px){
+ #flow-ios .rates{padding-bottom:5px}
+ #flow-ios .homeOptions{padding-bottom:6px}
+}
+@media(prefers-reduced-motion:reduce){#flow-ios *{animation:none!important;transition:none!important}}
+#flow-ios .hero{text-align:center;position:relative;padding:78px 0 40px;--mix:0}
+#flow-ios .wave{position:absolute;top:23px;left:0;width:100%;height:274px;pointer-events:none}
+#flow-ios .power{isolation:isolate;touch-action:manipulation;transition:scale .22s ease;transform:scale(var(--scale,1))}
+#flow-ios .power:active{scale:.965;transform:scale(var(--scale,1))}
+#flow-ios .power:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:linear-gradient(150deg,var(--liveA),var(--liveB) 56%,var(--liveC));box-shadow:inset 0 2px 6px #ffffffab,0 12px 36px #00be9b50,0 0 0 12px #45efcb30,0 0 0 24px #45efcb14;opacity:var(--mix)}
+#flow-ios .power svg{grid-area:1/1;color:var(--blue)}
+#flow-ios .power svg+svg{color:white;opacity:var(--mix)}
+#flow-ios .hero:before,#flow-ios .power:before,#flow-ios .power svg+svg{will-change:opacity;opacity:max(.005,var(--mix))}
+#flow-ios .power,#flow-ios .readout>div{will-change:transform,opacity}
+#flow-ios .hero:before{content:"";position:absolute;inset:-70px 0 0;pointer-events:none;background:radial-gradient(ellipse at 50% 52%,var(--halo),transparent 70%);opacity:var(--mix)}
+#flow-ios .readout{position:relative;height:57px;margin-top:48px}
+#flow-ios .readout>div{position:absolute;inset:0;opacity:clamp(.004,calc(1.8 * var(--mix) - .8),1);transform:translateY(calc(14px * (1 - var(--mix))))}
+#flow-ios .readout>div:first-child{opacity:clamp(0,calc(1 - 1.8 * var(--mix)),1);transform:translateY(calc(-14px * var(--mix)))}
+#flow-ios .readout .status{margin:0 0 5px}
+#flow-ios #fl-clock{letter-spacing:1px}
+#flow-ios .segment{position:relative;isolation:isolate}
+#flow-ios .segment button[aria-pressed=true]{background:none;box-shadow:none}
+
+
+
+
+
+
+#flow-ios .quick .row,#flow-ios .compact .row{min-height:54px}
+#flow-ios .quick .tile{background:none;width:25px}
+#flow-ios .compact{margin-bottom:10px}
+#flow-ios .compact .grow{min-width:0;overflow-wrap:anywhere}
+#flow-ios .compact .segment{width:100%}
+#flow-ios .compact .segment button{flex:1}
+#flow-ios .hint{margin:10px 26px 16px;color:var(--sub);font-size:13px;line-height:1.6}
+#flow-ios .sheet .bar{padding-top:5px}
+#flow-ios input{background:var(--paper);color:var(--ink);border:0;font:inherit;font-size:16px;width:100%;min-width:0}
+#flow-ios .badge{width:30px;height:30px;border-radius:9px;color:white;font:bold 15px/30px system-ui;text-align:center}
+#flow-ios .alert{color:#c12832}
+#flow-ios .row:disabled{opacity:.48;cursor:default}
+#flow-ios .sheet{height:610px;max-height:100%;overflow:clip}
+#flow-ios .pageBody:has([data-a="split"]) .compact .row{min-height:48px}
+#flow-ios .page{display:flex;justify-content:space-evenly;align-items:center}
+#flow-ios .link:disabled{opacity:.4}
+#flow-ios.night{--ink:#f3f4ff;--sub:#b6bfdf;--paper:#252d50;--base:#151b36;--line:#363f67;--blue:#99c8ff;--tone:#849aff;}
+#flow-ios.night .power{color:var(--blue);background:linear-gradient(155deg,var(--top),var(--edge));box-shadow:inset 0 1px 2px #c8e2ff94,inset 1px -4px 12px #141c4380,0 10px 32px #0a123d55,0 0 0 11px #8bafff14,0 0 0 12px #b4d5ff45,0 0 0 24px #88adff0d}
+#flow-ios.night .power:before{background:linear-gradient(150deg,var(--liveA),var(--liveB) 56%,var(--liveC));box-shadow:inset 0 2px 4px #e0ecffab,0 8px 40px #7672ff70,0 0 0 12px #9492ff24,0 0 0 24px #8470ff14}
+#flow-ios.night .hero:before{background:radial-gradient(ellipse at 50% 52%,var(--halo),transparent 69%)}
+#flow-ios.night [aria-checked=true] .switch,#flow-ios.night .cta{background:linear-gradient(115deg,#526ee2,#805de2)}
+#flow-ios.night .badge{background:#485580!important}
+#flow-ios.night .badge:nth-child(1){color:#eff1ff}
+#flow-ios.night .veil{background:#090e2b80}
+#flow-ios.switching .power,#flow-ios.switching .power:before{transition:box-shadow .36s ease}
+#flow-ios.switching .veil{transition:background-color .36s ease}
+html,body,#flow-stage{margin:0;padding:0;height:100%;overflow:hidden}
+#flow-ios{width:100%;height:100%;overflow:auto}
+#flow-ios,#flow-ios.night{box-shadow:none;background:var(--base);overscroll-behavior:none}
+#flow-ios:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;background:radial-gradient(ellipse 90% 35% at 50% 36%,#344775,transparent 100%)}
+#flow-ios.night:before{opacity:1}
+#flow-ios .rates{display:flex;justify-content:center;gap:clamp(14px,6vw,32px);padding:clamp(2px,2.6vh,30px) 0 22px;font:500 15px/1.4 system-ui;font-variant-numeric:tabular-nums}
+#flow-ios .rate{display:flex;gap:5px;align-items:center;min-width:108px;justify-content:center}
+#flow-ios .rate svg{color:var(--blue)}
+#flow-ios .rate small{font-size:12px}
+#flow-ios .rate:last-child svg{color:var(--sub)}
+#flow-ios .rate b{font-weight:500}
+#flow-ios .rate small{margin-left:4px}
+#flow-ios .row:disabled{opacity:.55}
+#flow-ios.switching{transition:--top .36s ease,--edge .36s ease,--liveA .36s ease,--liveB .36s ease,--liveC .36s ease,--halo .36s ease,--chip .36s ease,--accent2 .36s ease,--track .36s ease,--on .36s ease,--ink .36s ease-in-out,--blue .36s ease-in-out,--sub .36s ease-in-out,--base .36s ease-in-out,--line .36s ease-in-out,--paper .36s ease-in-out}
+#flow-ios.switching:before{transition:opacity .36s ease-in-out}
+#flow-ios.switching .segment button{transition:background-color .36s ease-in-out,color .36s ease-in-out}
+@media(max-height:690px){
+ #flow-ios .hero{padding:39px 0 21px}
+ #flow-ios .wave{top:-16px}
+ #flow-ios .readout{margin-top:33px}
+ #flow-ios .rates{padding:0 0 12px}
+}
+#flow-ios .hero{padding-top:clamp(44px,calc(27vh - 95px),165px);padding-bottom:clamp(22px,7vh,85px)}
+#flow-ios .wave{top:calc(clamp(44px,calc(27vh - 95px),165px) - 55px)}
+#flow-ios .power{background:linear-gradient(155deg,var(--top),var(--edge));box-shadow:0 12px 28px #4884c130,0 0 0 12px #ffffff80}
+#flow-ios.night .power{background:linear-gradient(155deg,var(--top),var(--edge))}
+#flow-ios .power svg+svg,#flow-ios.night .power svg+svg{color:white}
+#flow-ios .tile{background:#e7f1ff}
+#flow-ios .grow{min-width:0;overflow-wrap:anywhere}
+#flow-ios .segment button[aria-pressed=true]{background:var(--paper)}
+#flow-ios.night .segment button[aria-pressed=true]{background:#49598b}
+#flow-ios .sheet{height:min(calc(84vh - var(--status,0px) * .84),740px);overflow:hidden}
+#flow-ios .sheet .pageBody{overflow-y:auto;overflow-x:hidden}
+#flow-ios.night .alert{color:#ff8484}
+#flow-ios input{user-select:text}
+#flow-ios button{touch-action:manipulation}
+#flow-ios .appIcon{object-fit:contain;flex:none;border-radius:9px;margin-right:3px}
+#flow-ios .badge{background:#677aca}
+#flow-ios button[data-a^=app][aria-pressed=true]{background:#769dff12}
+#flow-ios .group{overflow:hidden}
+#flow-ios .delay{font-weight:600;white-space:nowrap}
+#flow-ios .fast{color:#087843}
+#flow-ios .fair{color:#896000;background:#fff1b5;padding:3px 7px;border-radius:8px}
+#flow-ios .failed,#flow-ios .erase{color:#c1343e}
+#flow-ios.night .fast{color:#5ae4a4}
+#flow-ios.night .fair{color:#ffdc56;background:#52432c}
+#flow-ios.night .failed,#flow-ios.night .erase{color:#ff9197}
+#flow-ios .nodeTools{display:flex;justify-content:space-between;padding:0 24px;position:sticky;top:0;background:var(--base);z-index:2}
+#flow-ios .erase{min-height:44px;min-width:48px;font-size:14px}
+#flow-ios .nodeTitle{display:flex;gap:10px;align-items:center}
+#flow-ios .nodeTitle .grow{font-size:15px}
+/* Responsive layout and motion */
+#flow-ios{overflow:hidden;--status:0px;--accent2:#52b9ff;--chip:#e7f1ff;--track:#fff;--on:#31c96b;--top:#fff;--edge:#d4e7ff;--liveA:#7aeadc;--liveB:#11bca5;--liveC:#04938f;--halo:#42e4bb42}
+#flow-ios.night{--accent2:#b2a2ff;--chip:#344168;--track:#49598b;--on:#7465eb;--top:#425689;--edge:#23335e;--liveA:#91ccff;--liveB:#687df1;--liveC:#8865eb;--halo:#9264ff5e}
+#flow-ios>div:first-child{height:100%;overflow:auto;overscroll-behavior:contain}
+#flow-ios .brand path+path{fill:var(--accent2)}
+#flow-ios .tile{background:var(--chip)}
+#flow-ios .quick .tile{background:transparent}
+#flow-ios .switch{position:relative;flex:none;justify-content:flex-start;background:var(--line)}
+#flow-ios .switch i{width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0002;transform:translateX(0)}
+#flow-ios [aria-checked=true] .switch i{transform:translateX(18px)}
+#flow-ios [aria-checked=true] .switch,#flow-ios.night [aria-checked=true] .switch{background:var(--on)}
+#flow-ios .segment button[aria-pressed=true],#flow-ios.night .segment button[aria-pressed=true]{background:transparent;box-shadow:none}
+#flow-ios .segment .slider{position:absolute;left:3px;top:3px;bottom:3px;width:calc(50% - 3px);border-radius:10px;background:var(--track);box-shadow:0 1px 4px #1628441c;z-index:-1;transition:transform .26s cubic-bezier(.22,.76,.28,1)}
+#flow-ios .segment button:nth-child(2)[aria-pressed=true]~.slider{transform:translateX(100%)}
+#flow-ios .segment button{flex:1;white-space:nowrap}
+#flow-ios .label{font-size:13px;font-weight:500;margin:15px 28px 8px}
+#flow-ios .label:first-of-type,#flow-ios .bar+.label{margin-top:0}
+#flow-ios .homeOptions{padding-bottom:12px}
+#flow-ios .homeOptions .label{margin-top:0}
+#flow-ios .pageBody{padding-bottom:32px}
+#flow-ios input:focus,#flow-ios input:focus-visible{outline:none!important;box-shadow:none!important;caret-color:var(--blue)}
+#flow-ios label:focus-within,#flow-ios .inputRow:focus-within{background:var(--chip)}
+#flow-ios input{background:transparent;-webkit-tap-highlight-color:transparent}
+#flow-ios .row,#flow-ios .bar,#flow-ios button,#flow-ios .rate,#flow-ios .label{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#flow-ios input{-webkit-user-select:text}
+#flow-ios .row small{max-width:62%;overflow-wrap:anywhere}
+#flow-ios .circle{background-color:#fff;color:#121c31}
+#flow-ios.night .circle{background-color:#252d50;color:#f3f4ff}
+#flow-ios.switching .circle{transition:transform .18s,color .36s ease-in-out,background-color .36s ease-in-out}
+#flow-ios .circle svg{color:inherit;stroke:currentColor}
+#flow-ios .author{min-height:68px}
+#flow-ios .author img{border-radius:50%;flex:none}
+#flow-ios .connectionStats[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #flow-ios .connectionStats:not([hidden]){animation:showStats .32s ease-out}
+}
+@keyframes showStats{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+#flow-ios .site{text-align:center;font-size:13px;color:var(--sub);padding:0 0 5px;user-select:none}
+#flow-ios .site[data-state="可用"]{color:var(--blue)}
+#flow-ios .site[data-state="不可用"]{color:#ce4247}
+#flow-ios.night .site[data-state="不可用"]{color:#ff9197}
+#flow-ios .assist{position:absolute;inset:0;z-index:15;background:#07133266}
+#flow-ios .bubble{position:absolute;width:min(360px,calc(100% - 32px));transform-origin:var(--arrow) 0}
+#flow-ios .bubble.above{transform-origin:var(--arrow) 100%}
+#flow-ios .bubble:before{content:"";position:absolute;top:-6px;left:calc(var(--arrow) - 7px);width:14px;height:14px;transform:rotate(45deg);background:var(--paper);border-radius:3px}
+#flow-ios .bubble.above:before{top:auto;bottom:-6px}
+#flow-ios .bubble .explain{position:relative;width:100%;max-height:inherit;border-radius:21px;overscroll-behavior:contain}
+#flow-ios .assist[hidden]{display:none}
+#flow-ios .explain{width:min(100%,365px);max-height:100%;overflow:auto;background:var(--paper);border-radius:25px;box-shadow:0 12px 46px #08152b26}
+#flow-ios .explain h3{font-size:18px;margin:23px 24px 8px;overflow-wrap:anywhere}
+#flow-ios .explain p{margin:0 24px 20px;line-height:1.75;color:var(--sub);font-size:15px}
+#flow-ios .explain button{width:100%;color:var(--blue);border-top:1px solid var(--line);min-height:52px}
+#flow-ios .sheet{height:min(calc(100% - var(--status) - 20px),max(84vh,570px),820px)}
+#flow-ios .hero{padding:clamp(35px,calc(39vh - 222px),145px) 0 clamp(18px,calc(12vh - 58px),65px)}
+#flow-ios .wave{top:calc(clamp(35px,39vh - 222px,145px) - 55px)}
+#flow-ios .rates{padding:0 0 12px}
+@media(max-height:660px){
+ #flow-ios .hero{padding:26px 0 12px}
+ #flow-ios .wave{top:-49px}
+ #flow-ios .power{width:124px;height:124px}
+ #flow-ios .readout{margin-top:31px}
+ #flow-ios .homeOptions .row{min-height:56px!important}
+ #flow-ios .homeOptions .group{margin-bottom:8px}
+ #flow-ios>div:first-child>.bar{padding-top:10px}
+}
+@media(min-width:600px){
+ #flow-ios .sheet{max-width:570px;margin:auto;right:0}
+ #flow-ios>div:first-child{max-width:1080px;margin:auto}
+ #flow-ios>div:first-child>.bar{padding-inline:40px}
+ #flow-ios .homeOptions{width:min(100%,510px);margin:auto}
+ #flow-ios .hero{max-width:690px;width:100%;margin-inline:auto}
+ #flow-ios .label{font-size:14px}
+}
+@media(min-width:600px) and (orientation:portrait) and (min-height:900px){
+ #flow-ios .power{width:210px;height:210px}
+ #flow-ios .hero{padding-top:clamp(122px,17vh,220px);padding-bottom:8vh}
+ #flow-ios .wave{top:calc(clamp(122px,17vh,220px) - 32px)}
+ #flow-ios .rates{padding-top:8px}
+}
+@media(min-width:700px) and (orientation:landscape),(min-width:520px) and (max-height:510px){
+ #flow-ios>div:first-child{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;align-items:center;padding-inline:2vw}
+ #flow-ios>div:first-child>.bar{grid-column:1/-1;padding:12px 24px 0}
+ #flow-ios .hero{padding:30px 0 0}
+ #flow-ios .wave{top:-25px}
+ #flow-ios .homeOptions{min-width:0}
+ #flow-ios .sheet{height:min(92vh,calc(100% - var(--status) - 10px),790px)}
+}
+@media(orientation:landscape) and (max-height:510px){
+ #flow-ios .hero{padding-top:15px}
+ #flow-ios .wave{top:-62px}
+ #flow-ios .power{width:120px;height:120px}
+ #flow-ios .readout{margin-top:27px}
+ #flow-ios .homeOptions .row{padding-inline:10px;gap:6px}
+ #flow-ios .homeOptions .group{margin-inline:8px}
+ #flow-ios .rates{gap:6px;font-size:13px}
+ #flow-ios .homeOptions .tile{width:28px;height:28px}
+ #flow-ios .homeOptions .segment button{min-width:46px}
+}
+@media(orientation:landscape) and (max-height:350px){
+ #flow-ios .hero{padding-top:4px}
+ #flow-ios .wave{top:-73px}
+ #flow-ios .readout{margin-top:20px}
+ #flow-ios>div:first-child>.bar{padding-top:5px}
+}
+@media(max-height:590px){
+ #flow-ios .rates{padding-bottom:5px}
+ #flow-ios .homeOptions{padding-bottom:6px}
+}
+@media(prefers-reduced-motion:reduce){
+ #flow-ios .segment .slider{transition:none}
+}
+</style>
+<script>
+(()=>{
+const root=document.getElementById('flow-ios')
+const paths={settings:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 0-4 0 2 2 0 1 0 4 0M17 17a2 2 0 1 0-4 0 2 2 0 1 0 4 0',power:'M12 2v9M6.4 5.3a9 9 0 1 0 11.2 0',next:'m9 5 7 7-7 7',down:'M12 3v18m-7-7 7 7 7-7',up:'M12 21V3m-7 7 7-7 7 7',mode:'m3 7 9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5',check:'m4 13 5 5L20 6',auto:'M14 2 4 14h7l-1 8 10-12h-7z',plus:'M4 12h16M12 4v16'}
+function icon(k,n=20,c='currentColor'){return `<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-linejoin="round" stroke-linecap="round" stroke-width="${k==='power'?1.65:1.9}"><path d="${paths[k]}"/></svg>`}
+const preview=typeof window.FlowNative==='undefined'&&!location.pathname.startsWith('/android_asset/')
+function offlineDemo(){
+ document.title='Flow · 离线交互预览'
+ const label=document.createElement('div')
+ label.textContent='Flow · 离线预览　所有连接和数据均为模拟'
+ label.style.cssText='text-align:center;color:#bec8ec;font:13px/40px system-ui'
+ document.body.prepend(label)
+ document.body.style.cssText='background:#101529;overflow:auto'
+ document.getElementById('flow-stage').style.cssText='width:min(100%,402px);height:clamp(600px,calc(100% - 54px),820px);margin:auto;overflow:hidden;border-radius:30px'
+ const style=document.createElement('style')
+ style.textContent='#flow-ios .hero{padding-top:86px;padding-bottom:44px}#flow-ios .wave{top:31px}#flow-ios .sheet{height:min(95%,660px)}'
+ document.head.append(style)
+ let names=['香港 01','东京 01','新加坡 01','洛杉矶 01']
+ return {
+  state:()=>'{}',store:()=>{},nodes:()=>JSON.stringify(names),
+  apps:()=>JSON.stringify(['ChatGPT','Chrome','微信','QQ','支付宝'].map((name,i)=>['demo.app'+i,name])),
+  power:()=>window.vpnState(started?0:Date.now(),false,{hot:'192.0.2.1',usb:'192.0.2.2'},'demo',started?'未连接':'线路可用'),
+  download:()=>{if(names.length===4)names.push('台北 01');setTimeout(()=>window.importDone(true),350)},
+  deleteNode:(i,selected)=>{names.splice(i,1);setTimeout(()=>window.deleted(true,Math.max(0,Math.min(names.length-1,selected-(i<selected?1:0)))),80)},measure:()=>setTimeout(()=>window.measured([32,65,-1,189,48].slice(0,names.length)),450)
+ }
+}
+const api=preview?offlineDemo():window.FlowNative
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+let nodes=[['','添加订阅','']],apps=[],packages=[],pass='',downloading=false,addresses={}
+let linkCount=0,editingNodes=false,confirmNode=-1,deleting=false
+function latency(n){
+ const ms=n[2]
+ if(ms===undefined)return ''
+ const kind=ms<0?'failed':ms<=150?'fast':'fair'
+ return '<span class="delay '+kind+'">'+(ms<0?'超时':ms+' ms')+'</span>'
+}
+let s={node:0,global:false,dark:false},screen='',started=0,busy=false,testing=false
+const design={radius:23,waves:true}
+
+const valid=d=>typeof d==='string'&&d.length<=120&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d)
+Object.assign(s,{doh:false,v6:false,auto:false,failover:false,multi:false,entry:-1,keepSharing:false,split:false,exclude:false,selected:[],hot:false,usb:false,fallback:true,domains:[]},JSON.parse(api.state()))
+if(api.night)s.dark=api.night()
+let importParent='',previewData=null,active=-1,report='等待连接',speed='',phaseLabel='未连接',totals=[0,0,0,0]
+const size=b=>b>=1048576?(b/1048576).toFixed(2)+' MB':(b/1024).toFixed(1)+' KB'
+const summary=(k,v)=>'<div class="row"><span class="grow">'+k+'</span><small>'+v+'</small></div>'
+const action=(a,l)=>'<button class="row link" data-a="'+a+'">'+l+'</button>'
+function updateRates(){
+ for(const [id,n] of [['down',totals[3]],['up',totals[2]]]){
+  const [value,unit]=!started?['--','']:!n?['0','KB']:n<1024?[String(n),'B']:size(n).split(' ')
+  const box=home.querySelector('[data-rate='+id+']')
+  box.querySelector('b').textContent=value
+  box.querySelector('small').textContent=unit?unit+'/s':''
+ }
+}
+window.traffic=(...v)=>{totals=v;updateRates();if(screen==='tools')updateSheet()}
+window.previewUpdate=data=>{
+ downloading=false
+ if(screen!=='import'){api.applyUpdate(false);return}
+ previewData=data;screen='review';render()
+}
+function openImport(){importParent=screen;screen='import'}
+let edit=-1,page=0,draft='',via=true
+const count=()=>s.selected.length
+const sharing=()=>[s.hot?'热点':'',s.usb?'USB':''].filter(Boolean).join(' + ')
+const toggle=(a,l,on,disabled=false)=>`<button class="row" data-a="${a}" role="switch" aria-checked="${on}" ${disabled?'disabled':''}><span class="grow">${l}</span><span class="switch"><i></i></span></button>`
+const segment=(one,two,flag,a,b)=>`<div class="segment"><button data-a="${a}" aria-pressed="${!flag}">${one}</button><button data-a="${b}" aria-pressed="${flag}">${two}</button><i class="slider"></i></div>`
+const block=html=>'<div class="group compact">'+html+'</div>'
+const hint=msg=>'<div class="hint">'+msg+'</div>'
+const quick=(a,label,val,path)=>`<button class="row" data-a="${a}"><span class="tile"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></span><span class="grow">${label}</span><small>${val}</small>${chevron}</button>`
+function shortcuts(){
+return '<div class="group quick">'+quick('line','线路与保护',s.multi?'双跳':s.auto?'自动':'手动','M12 2 3 6v6q0 6 9 10 9-4 9-10V6z')+quick('tools','流量与诊断',phaseLabel,'M2 12h5l3-8 4 16 3-8h5')+quick('policy','规则设置',s.global?'已暂停':s.domains.length+' 条自定义','M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h12')+
+quick('apps','分应用代理',!s.split?'关闭':(s.exclude?'排除 ':'仅限 ')+count()+' 个','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z')+
+quick('share','网络共享',sharing()?(started?sharing():'等待 VPN'):'关闭','M8 6a7 7 0 0 0 0 12M16 6a7 7 0 0 1 0 12M5 3a11 11 0 0 0 0 18M19 3a11 11 0 0 1 0 18M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0')+'</div>'}
+
+function save(apply=false){
+ if(s.split&&!s.exclude&&!s.selected.length)return
+ api.store(JSON.stringify(s),apply)
+}
+window.applyInset=px=>root.style.setProperty('--status',px/devicePixelRatio+'px')
+window.refreshFlow=()=>{
+ const list=JSON.parse(api.nodes())
+ linkCount=api.links?.()??list.length
+ nodes=list.length?list.map((name,i)=>[String(i+1),esc(name)]):[['','添加订阅']]
+ if(list.length&&!nodes[s.node])s.node=0
+ if(list.length&&s.multi&&(!nodes[s.entry]||s.entry===s.node)){s.multi=false;s.entry=-1;save()}
+ let entries=JSON.parse(api.apps()).sort((a,b)=>a[1].localeCompare(b[1],'zh'))
+ apps=entries.map(x=>esc(x[1]));packages=entries.map(x=>x[0])
+ render()
+}
+window.goBack=()=>{if(!assist.hidden){hideHelp();return true}if(!screen)return false;bodyPage.querySelector('[data-a=close]').click();return true}
+window.measured=values=>{testing=false;values.forEach((v,i)=>{if(nodes[i])nodes[i][2]=v});render()}
+window.importDone=(ok,index=0)=>{downloading=false;if(ok){s.node=index;s.multi=false;s.entry=-1;save();editingNodes=false;confirmNode=-1;if(screen==='import'||screen==='review')screen='nodes';refreshFlow()}else{if(screen==='review')screen='import';render()}}
+window.deleted=(ok,index)=>{
+ deleting=false
+ if(!ok){confirmNode=-1;render();return}
+ const results=nodes.map(n=>n[2])
+ results.splice(confirmNode,1)
+ if(s.entry===confirmNode){s.multi=false;s.entry=-1}else if(s.entry>confirmNode)s.entry--
+ if(s.entry===index)s.multi=false
+ confirmNode=-1;s.node=index;save()
+ if(results.length===0){screen='';editingNodes=false}
+ refreshFlow()
+ results.forEach((ms,i)=>nodes[i][2]=ms)
+ render()
+}
+function outlet(){return started&&nodes[active]?active:s.node}
+function nodeGroup(label,start,end,choosing=false){
+ if(start>=end)return ''
+ let rows=''
+ for(let i=start;i<end;i++){
+  const n=nodes[i]
+  const name=tile(i)+'<span class="grow">'+n[1]+'</span>'
+  if(choosing){
+   const blocked=i===outlet()
+   rows+='<button class="row" '+(blocked?'disabled data-help="multi"':'data-a="via'+i+'"')+'>'+name+(blocked?'<small>当前出口</small>':s.multi&&s.entry===i?icon('check',20,'var(--blue)'):chevron)+'</button>'
+  }else if(editingNodes){
+   rows+='<div class="row nodeTitle" data-help="manage">'+name+(confirmNode===i?
+    '<button class="link" data-a="cancelDelete">取消</button><button class="erase" data-a="confirmDelete">确认删除</button>':
+    '<button class="erase" data-a="erase'+i+'">删除</button>')+'</div>'
+  }else if(s.multi&&i===s.entry)rows+='<button class="row" disabled data-help="multi">'+name+'<small>双跳入口</small></button>'
+  else rows+='<button class="row" data-a="pick'+i+'" aria-pressed="'+(outlet()===i)+'">'+name+'<small>'+(testing?'测速中':latency(n))+'</small><span style="width:19px">'+(outlet()===i?icon('check',19,'var(--blue)'):'')+'</span></button>'
+ }
+ return '<div class="label">'+label+' · '+(end-start)+'</div>'+block(rows)
+}
+const tile=i=>'<span class="tile">'+(nodes[i][0]||icon('auto'))+'</span>'
+const chevron=icon('next',15,'var(--sub)')
+const heading=text=>'<div class="label">'+text+'</div>'
+function sheet(){
+if(!screen)return ''
+let content='',title='',done='完成'
+if(screen==='review'){
+ title='确认更新';done='取消'
+ const d=previewData
+ content=heading('更新概览')+block(summary('导入方式',d.local?'本地文件':'链接订阅')+summary('新列表',d.total+' 个节点')+summary('按名称比较','新增 '+d.added+' · 移除 '+d.removed))+
+ (d.changed?hint('订阅链接已变化'):'')+(d.lost?hint('原节点已移除，将选择首项'):'')+(s.multi?hint('需重新选择双跳入口'):'')+
+ '<button class="cta" data-a="accept">确认应用</button>'
+}else if(screen==='line'){
+ title='线路与保护'
+ content=heading('线路选择')+block(toggle('auto','连接时自动选线',s.auto)+toggle('failover','故障自动切换',s.failover))+
+
+ heading('代理链路')+block(toggle('multi','双跳代理',s.multi,nodes.length<2)+(s.multi?action('entry','入口　'+(nodes[s.entry]?.[1]||'选择节点'))+summary('出口',nodes[outlet()]?.[1]||'未选择'):''))+
+
+ heading('网络协议')+block(toggle('doh','加密 DNS 走代理',s.doh)+toggle('v6','代理 IPv6',s.v6))
+
+}else if(screen==='entry'){
+ title='选择入口';done='取消'
+ content=nodes.length<2?hint('请先导入至少两个节点。'):nodeGroup('链接订阅',0,linkCount,true)+nodeGroup('本地文件',linkCount,nodes.length,true)
+}else if(screen==='tools'){
+ title='流量与诊断'
+ const scope=!s.split?'全部应用（Flow 除外）':(s.exclude?'排除 ':'仅限 ')+count()+' 个应用'
+ content=heading('本次流量')+block(summary('本次下载',size(totals[1]))+summary('本次上传',size(totals[0]))+summary('实时速度','↓ '+size(totals[3])+'/s　↑ '+size(totals[2])+'/s'))+
+
+ heading('分流预览')+block(summary('应用范围',scope)+summary('默认处理',s.global?'全局代理':s.fallback?'未匹配走代理':'未匹配直连')+summary('域名规则',s.global?'暂停':s.domains.length+' 条')+summary('DNS',s.doh?'加密 · 经代理':s.v6?'加密 · 直连':'内核默认')+summary('地址族',s.v6?'双栈 · 未验证':'仅 IPv4'))+
+ heading('网络状态')+block(summary('连接状态',phaseLabel)+summary('最近验证',report)+summary('共享网卡',[addresses.hot?'热点':'',addresses.usb?'USB':''].filter(Boolean).join(' + ')||'未监听')+action('diagnose','重新诊断')+action('copy','复制脱敏诊断'))+
+ heading('线路测速')+block(action('speed','完整测速 · 下载约 5 MB')+(speed?summary('链路结果',speed):''))
+
+}else if(screen==='policy'){
+title='规则设置'
+let total=Math.ceil(s.domains.length/4)
+page=Math.max(0,Math.min(total-1,page))
+content=(s.global?heading('当前模式')+block('<button class="row link" data-a="resume">切回规则模式</button>'):'')+
+
+heading('域名规则')+block(s.domains.slice(page*4,page*4+4).map(([d,b],i)=>`<button class="row" data-a="edit${page*4+i}"><span class="grow">${d}</span><small>${b?'代理':'直连'}</small>${chevron}</button>`).join('')+'<button class="row link" data-a="new">'+icon('plus')+'添加域名规则</button>')+
+(total>1?`<div class="page"><button class="link" data-a="prev" ${page?'':'disabled'}>上一页</button><small>${page+1} / ${total}</small><button class="link" data-a="next" ${page+1===total?'disabled':''}>下一页</button></div>`:'')+
+'<div class="label">未匹配的流量</div>'+block(segment('直连','代理',s.fallback,'defaultD','defaultP'))
+}else if(screen==='editor'){
+title=edit<0?'添加规则':'编辑规则';done='取消'
+content=heading('匹配域名')+block('<label class="row"><input id="domain" aria-label="域名" autocomplete="off" spellcheck="false" placeholder="例如 example.com" maxlength="120"></label>')+
+'<div class="hint alert" role="alert" id="ruleerror"></div>'+heading('处理方式')+block(segment('直连','代理',via,'direct','proxy'))+
+'<button class="cta" data-a="commit">保存规则</button>'+(edit>=0?'<div class="page"><button class="link alert" data-a="remove">删除规则</button></div>':'')
+}else if(screen==='apps'){
+title='分应用代理'
+content=heading('代理范围')+block(toggle('split','启用分应用代理',s.split))+(s.split?
+heading('名单模式')+block(segment('仅所选应用','排除所选应用',s.exclude,'include','exclude'))+
+heading('应用列表 · 已选 '+count()+' 个')+'<div role=alert class="hint alert" hidden></div>'+
+block(apps.map((name,i)=>`<button class="row" aria-pressed="${s.selected.includes(packages[i])}" data-a="app${i}">${preview?'<span class="badge">'+name[0]+'</span>':'<img class="appIcon" width="36" height="36" alt="" loading="lazy" src="https://icons.flow.invalid/'+encodeURIComponent(packages[i])+'">'}<span class="grow">${name}</span>${s.selected.includes(packages[i])?icon('check',21,'var(--blue)'):''}</button>`).join('')):'')
+}else if(screen==='share'){
+title='网络共享'
+content=heading('共享方式')+block(['hot','usb'].map((k,i)=>toggle(k,i?'USB 共享代理':'热点共享代理',s[k])+(s[k]?'<div class="row sub" data-help="共享网卡" aria-label="共享网卡">'+(!started?'等待 VPN 连接':addresses[k]?addresses[k]+':7897':phaseLabel!=='线路可用'?'等待线路验证':'等待可用网卡')+'</div>':'')).join(''))+
+heading('共享偏好')+block(toggle('keepSharing','断开 VPN 后保留共享',s.keepSharing))+
+(sharing()&&started?heading('代理信息')+block(summary('协议','HTTP / SOCKS5')+summary('用户名','flow')+summary('密码',pass)+action('rotate','更换密码并断开旧连接')):sharing()?'<button class="cta" data-a="connect">连接 VPN</button>':'')
+}else if(screen==='nodes'){
+title='选择节点'
+content='<div class="nodeTools"><button class="link" data-a="test" '+(testing||editingNodes?'disabled':'')+'>'+(testing?'正在测试…':'测试延迟')+'</button><button class="link" data-a="manage" '+(testing?'disabled':'')+'>'+(editingNodes?'结束编辑':'编辑节点')+'</button></div>'+
+nodeGroup('链接订阅',0,linkCount)+nodeGroup('本地文件',linkCount,nodes.length)
+}else if(screen==='settings'){
+title='设置'
+content=heading('功能设置')+shortcuts()+'<div class="label">订阅</div>'+block('<button class="row" data-a="import"><span class="grow">'+(nodes[0][0]?'管理订阅':'添加订阅')+'</span><small>'+(nodes[0][0]?nodes.length+' 个节点':'Clash')+'</small>'+chevron+'</button>')+'<div class="label">偏好设置</div>'+block(segment('浅色模式','深色模式',s.dark,'light','dark'))+
+ heading('关于作者')+block('<button class="row author" data-a="author"><img width="40" height="40" alt="" src="author.jpg"><span class="grow">SchriefferLab</span><small>GitHub</small>'+chevron+'</button>')
+}else{
+title='Clash 订阅';done='返回'
+content=heading('订阅链接')+block('<div class="row inputRow"><input type="password" id="url" placeholder="粘贴 HTTPS 订阅链接" autocomplete="off"></div>')+heading('本地文件')+block('<button class="row link" data-a="file"><span class="grow">从文件导入</span><small>Clash YAML</small>'+chevron+'</button>')+'<button class="cta" data-a="add" '+(downloading?'disabled':'')+'>'+(downloading?'导入中…':'导入订阅')+'</button>'+(api.online?.()?'<div class="page"><button class="link" data-a="update">更新现有订阅</button></div>':'')
+}
+if(preview&&screen==='import')content=hint('仅使用示例订阅，不需要填写真实链接。')+'<input hidden id="url" value="demo"><button class="cta" data-a="add">导入示例订阅</button>'
+if(['policy','share','apps','tools','line'].includes(screen))done='返回设置'
+return {title,html:`<div class="bar">${title}<button class="link" data-a="close">${done}</button></div>${content}`}
+}
+const home=document.createElement('div'),panel=document.createElement('div')
+root.append(home,panel)
+home.innerHTML=`<div class="bar"><div class="flex brand"><svg width="33" height="32" viewBox="0 0 34 32" aria-hidden="true"><path fill="var(--blue)" d="M1 21Q5 3 17 3h16q-3 8-12 8h-6Q7 11 1 21"/><path fill="#52b9ff" d="M2 30q4-16 15-16h10q-3 7-10 7h-3Q8 21 2 30"/></svg>Flow</div><button class="circle" data-a="settings" aria-label="设置">${icon('settings',23)}</button></div>
+<div class="hero"><canvas class="wave" aria-hidden="true"></canvas>
+<button class="power" data-a="power" aria-label="连接" aria-pressed="false">${icon('power',62)}${icon('power',62)}</button>
+<div class="readout"><div><div class="status">未连接</div><div class="sub">轻点连接</div></div><div aria-hidden="true"><div class="status">已连接</div><div class="sub" id="fl-clock">00:00:00</div></div></div></div>
+<div class="homeOptions"><div class="label">连接设置</div><div class="group"><button class="row" style="min-height:74px" data-a="nodes"><span class="grow">添加订阅</span><small></small>${chevron}</button><div class="row" style="min-height:70px"><span class="tile">${icon('mode')}</span><span class="grow">模式</span><div class="segment"><button data-a="rules" aria-pressed="${!s.global}">规则</button><button data-a="global" aria-pressed="${s.global}">全局</button><i class="slider"></i></div></div></div>
+<div class="connectionStats" hidden><div class="label">实时速度</div><div class="rates">${['down','up'].map((k,i)=>`<div class="rate" data-rate="${k}" aria-label="${i?'上传速度':'下载速度'}">${icon(k,18)}<span><b>--</b><small></small></span></div>`).join('')}</div><div class="site" data-help="site" aria-label="网站连接测试" role="status">网站连接 · 未连接</div></div></div>`
+const stats=home.querySelector('.connectionStats'),site=stats.querySelector('.site')
+function siteStatus(status){
+ site.textContent='网站连接 · '+status
+ site.dataset.state=status
+}
+window.homeOpened=()=>{
+ if(!screen&&started&&!busy&&api.tool){
+  siteStatus('检测中…')
+  api.tool('home')
+ }
+}
+const hero=home.querySelector('.hero'),power=hero.querySelector('.power'),canvas=hero.querySelector('canvas'),ctx=canvas.getContext('2d'),clock=hero.querySelector('#fl-clock')
+const readouts=hero.querySelector('.readout').children
+let previous='',target=0,level=0,velocity=0,phase=0,last=0,frame=0,visible=true,width=0,dpr=1
+const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+panel.innerHTML='<div class="veil"></div><section class="sheet" role="dialog" aria-modal="true"></section>'
+panel.hidden=true
+const shade=panel.firstElementChild,tray=panel.lastElementChild
+const depth={settings:1,nodes:1,policy:2,apps:2,share:2,import:2,editor:3,line:2,tools:2,entry:3,review:3}
+const ease='cubic-bezier(.2,.79,.23,1)'
+let bodyPage=null,markup='',revision=0,lastTrigger=''
+function glide(el,key,to,ms,curve=ease){
+const from=getComputedStyle(el)[key]
+for(const anim of el.getAnimations())if(anim.effect.getKeyframes()[0][key]!==undefined)anim.cancel()
+el.style[key]=to
+return el.animate([{[key]:from},{[key]:to}],{duration:ms,easing:curve})
+}
+function moveTray(open){
+const token=++revision
+const ms=reduce.matches?145:open?470:350
+const curve=open?ease:'cubic-bezier(.4,0,.6,1)'
+panel.inert=!open
+panel.style.pointerEvents=open?'auto':'none'
+glide(shade,'opacity',open?'1':'0',ms,curve)
+let motion
+if(reduce.matches){
+tray.style.transform='none'
+motion=glide(tray,'opacity',open?'1':'0',ms)
+}else{
+tray.style.opacity='1'
+motion=glide(tray,'transform',open?'translateY(0)':'translateY(101%)',ms,curve)
+}
+motion.onfinish=()=>{if(!open&&token===revision&&!screen){
+panel.hidden=true
+tray.replaceChildren()
+bodyPage=null;markup=''
+}}
+}
+function updateSheet(){
+if(!screen){
+if(previous){previous='';moveTray(false)}
+return
+}
+const opening=!previous,changed=previous!==screen
+const view=sheet()
+if(!changed&&markup===view.html)return
+if(panel.hidden){
+panel.hidden=false
+tray.style.transform=reduce.matches?'none':'translateY(101%)'
+tray.style.opacity=reduce.matches?'0':'1'
+}
+tray.setAttribute('aria-label',view.title)
+const old=bodyPage
+const scroll=old?.scrollTop||0
+const moving=[]
+if(old&&!changed&&!reduce.matches){
+ for(const part of old.querySelectorAll('.switch i,.slider')){
+  const parent=part.parentNode,selector=part.matches('i.slider')?parent.querySelector('button'):parent.parentNode
+  moving.push([selector.dataset.a,part.className,getComputedStyle(part).transform,getComputedStyle(parent).backgroundColor])
+ }
+}
+tray.querySelectorAll('.slideOut').forEach(el=>el.remove())
+bodyPage=document.createElement('div')
+bodyPage.className='pageBody'
+bodyPage.innerHTML=view.html
+markup=view.html
+if(old&&changed&&(!opening||markup!==old.__html)){
+old.classList.add('slideOut')
+old.inert=true
+old.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'))
+old.querySelectorAll('[data-a]').forEach(el=>el.removeAttribute('data-a'))
+const shift=reduce.matches||opening?0:depth[screen]>depth[previous]?68:-68
+const ms=reduce.matches?150:370
+glide(old,'opacity','0',ms*.63).onfinish=()=>old.remove()
+glide(old,'transform','translateX('+(-shift)+'px)',ms)
+bodyPage.animate([{opacity:0,transform:'translateX('+shift+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:ms,easing:ease})
+}else if(old)old.remove()
+bodyPage.__html=markup
+tray.append(bodyPage)
+for(const [key,kind,from,bg] of moving){
+ const button=bodyPage.querySelector('[data-a="'+key+'"]')
+ const part=kind==='slider'?button?.parentNode.querySelector('.slider'):button?.querySelector('.switch i')
+ if(!part)continue
+ const to=getComputedStyle(part).transform
+ if(from===to)continue
+ const timing={duration:265,easing:ease}
+ part.animate([{transform:from},{transform:to}],timing)
+ if(kind!=='slider')part.parentNode.animate([{backgroundColor:bg},{backgroundColor:getComputedStyle(part.parentNode).backgroundColor}],timing)
+}
+bodyPage.scrollTop=changed?0:scroll
+if(screen==='editor')bodyPage.querySelector('#domain').value=draft
+if(opening){lastTrigger=screen;moveTray(true)}
+previous=screen
+}
+function render(){
+root.style.colorScheme=s.dark?'dark':'light'
+root.classList.toggle('night',s.dark)
+root.style.setProperty('--r',design.radius+'px')
+home.inert=!!screen
+canvas.hidden=!design.waves
+const idx=started&&nodes[active]?active:s.node
+const nodeMarkup=tile(nodes[idx]?idx:0)+'<span class="grow">'+(nodes[idx]||nodes[0])[1]+'</span><small>'+latency(nodes[idx]||nodes[0])+'</small>'+chevron
+const nodeButton=home.querySelector('[data-a=nodes]')
+if(nodeButton.__html!==nodeMarkup){nodeButton.innerHTML=nodeMarkup;nodeButton.__html=nodeMarkup}
+home.querySelector('[data-a=rules]').setAttribute('aria-pressed',!s.global)
+home.querySelector('[data-a=global]').setAttribute('aria-pressed',s.global)
+updateSheet()
+wake()
+}
+function tick(){
+if(!started)return
+const t=Math.floor((Date.now()-started)/1000)
+clock.textContent=new Date(t*1000).toISOString().slice(11,19)
+}
+function togglePower(){
+if(!nodes[0][0]){openImport();render();return}
+if(!busy)api.power()
+}
+window.vpnState=(time,pending,ips,key,label='未连接',idx=-1,detail='',result='',checking=false)=>{
+if(started&&!time&&!s.keepSharing){s.hot=false;s.usb=false}
+phaseLabel=label;active=idx;report=detail;speed=result
+readouts[1].querySelector('.status').textContent=label
+siteStatus(pending?'连接中…':!time?'未连接':checking===true?'检测中…':label==='线路可用'?'可用':label==='验证失败'||label==='网络不可用'?'不可用':'检测中…')
+stats.hidden=!time||pending
+started=time;busy=pending;target=time?1:0;addresses=ips;pass=key
+readouts[0].querySelector('.status').textContent=pending?'连接中…':'未连接'
+tick()
+power.setAttribute('aria-pressed',!!target)
+power.setAttribute('aria-label',target?'断开':'连接')
+readouts[0].setAttribute('aria-hidden',!!target)
+readouts[1].setAttribute('aria-hidden',!target)
+if(!started)totals=[0,0,0,0]
+updateRates()
+render()
+wake()
+}
+function draw(p,t){
+if(!width||!design.waves)return
+const mid=width/2,cos=Math.cos,sin=Math.sin
+ctx.clearRect(0,0,width,274)
+ctx.lineWidth=.94
+for(const side of [-1,1]){
+ctx.save()
+ctx.translate(mid,137)
+ctx.scale(side,1)
+const direction=side<0?1:-1
+const a=t*1.85*direction+(side>0?1.65:0)
+const bend=sin(a),crest=cos(a*.78),calm=sin(t*.65)
+for(let n=0;n<31;n++){
+const k=n/15-1
+const base=sin(k*1.38+t*.57)
+const live=sin(a+k*1.72)
+const y1=(1-p)*(k*34+calm*6)+p*(k*44+live*26)
+const y2=(1-p)*(-k*47+base*12)+p*(crest*60-k*72)
+const y3=(1-p)*(base*26+k*26)+p*(live*51+k*41)
+const y4=(1-p)*(k*29+calm*9)+p*(k*31+bend*29)
+ctx.strokeStyle='hsla('+(s.dark?210+38*p+14*k+side*p*12:211-43*p+9*k)+',83%,'+(s.dark?74:49)+'%,'+(.12+.11*(1-Math.abs(k))+.08*p)+')'
+ctx.beginPath()
+ctx.moveTo(42,0)
+ctx.bezierCurveTo(75,y1,mid*.61,y2,mid*.76,(y2+y3)/2)
+ctx.bezierCurveTo(mid*.91,y3,mid*.95,y4,mid+8,y4)
+ctx.stroke()
+}
+ctx.restore()
+}
+}
+function wake(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(animate)}
+function animate(now){
+frame=0
+const dt=last?Math.min(.025,(now-last)/1000):1/60
+last=now
+const delta=level-target,w=10.5,f=Math.exp(-w*dt),v=velocity+w*delta
+level=target+(delta+v*dt)*f
+velocity=(velocity-w*v*dt)*f
+if(reduce.matches||Math.abs(level-target)<.001&&Math.abs(velocity)<.02){level=target;velocity=0}
+if(!reduce.matches)phase+=dt*(.8+.5*level)
+if(hero.style.getPropertyValue('--mix')!==String(level)){
+hero.style.setProperty('--mix',level)
+hero.style.setProperty('--scale',1+.025*level)
+}
+draw(level,phase)
+
+if(!reduce.matches&&(level!==target||design.waves&&!screen))wake()
+}
+new ResizeObserver(()=>{
+width=canvas.clientWidth
+dpr=Math.min(2,devicePixelRatio||1)
+canvas.width=Math.round(width*dpr);canvas.height=Math.round(274*dpr)
+ctx.setTransform(dpr,0,0,dpr,0,0);wake()
+}).observe(canvas)
+new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)wake()}).observe(root)
+document.addEventListener('visibilitychange',wake)
+reduce.addEventListener('change',wake)
+if(window.CSS&&CSS.registerProperty){
+ for(const name of ['--ink','--sub','--blue','--base','--line','--paper','--accent2','--chip','--track','--on','--top','--edge','--liveA','--liveB','--liveC','--halo']){
+  try{CSS.registerProperty({name,syntax:'<color>',inherits:true,initialValue:'transparent'})}catch{}
+ }
+}
+let requestId=0,themeTimer
+function changeTheme(dark){
+ if(s.dark===dark)return
+ if(!reduce.matches){
+  root.classList.add('switching')
+  void root.offsetWidth
+  clearTimeout(themeTimer)
+  themeTimer=setTimeout(()=>root.classList.remove('switching'),400)
+ }
+ s.dark=dark
+ for(const mode of ['light','dark'])bodyPage.querySelector('[data-a='+mode+']').setAttribute('aria-pressed',(mode==='dark')===dark)
+ markup=sheet().html;bodyPage.__html=markup
+ api.appearance?.(dark)
+}
+const guide={
+author:'点按头像或这一行，在 GitHub 应用或浏览器中打开 SchriefferLab 的个人主页，查看作者的公开项目。',
+site:'每次进入首页时，Flow 通过当前代理向 speed.cloudflare.com 发起 HTTPS 请求并读取 256 字节。可用表示本次请求成功，失败也可能是该网站暂时不可达。',
+settings:'在这里管理线路、应用、订阅、网络共享和外观。长按任一选项可查看用途，松手不会改变设置。',
+power:'第一次连接需要系统 VPN 授权，会替换手机现有的 VPN。隧道启动后还会验证线路，点按已连接的按钮可断开。',
+nodes:'查看链接订阅和本地文件中的节点，点选出口。没有节点时会进入导入页。',
+rules:'只对进入 Flow 的流量应用域名规则。子域名也参与匹配，优先使用更具体的域名，其余流量按默认方式处理。',
+global:'所有进入 Flow 的请求都交给出口节点。域名直连规则暂时停用，分应用名单仍然生效。',
+line:'配置自动选线、故障切换、双跳与 DNS。更改网络协议时，正在使用的连接可能短暂中断。',
+tools:'查看本次连接的上传、下载与分流范围。可手动验证线路，或者下载测试数据测量速度。',
+policy:'为指定域名设置直连或代理。未匹配的请求由页面下方的默认选项决定。',
+apps:'选择哪些手机应用进入 Flow。共享设备使用单独的代理入口，不受手机应用名单影响。',
+share:'先打开系统热点或 USB 网络共享，再开启对应代理。在另一台设备上填写这里显示的地址、端口、用户名和密码。',
+import:'支持 HTTPS 订阅和本地 Clash 文件。两种来源各保存一组节点，确认导入后只更新同一来源。',
+light:'使用浅色背景和深色文字。外观选择会保存在手机上，重新打开仍然有效。',
+dark:'使用深蓝背景和浅色文字，适合较暗的环境。切换外观不会重新连接 VPN。',
+auto:'连接时比较最多 12 个候选出口的 TCP 建连速度，优先尝试较快的线路。测速会直接联系候选出口，包括双跳模式下的出口。',
+failover:'连续两次线路验证失败后尝试其他出口，最多重试三次。双跳入口保持不变。检测网站不可用也可能触发切换。',
+multi:'流量先到入口，再经出口访问目标网站。至少需要两个不同节点，选定入口后才启用。两端都可能计费，速度取决于整条链路。',
+entry:'入口是手机首先连接的节点。这里可以换入口，首页负责选出口。取消选择保留原来的设置。',
+via:'选择该节点作为第一跳。出口网站看到的是第二跳的地址。当前出口不能同时作为入口。',
+doh:'使用代理访问 Cloudflare 加密 DNS。为了先连上代理，节点自身的域名仍会通过直连的加密 DNS 解析。',
+v6:'把 IPv6 地址和默认路由加入 VPN。需要节点和网络支持，部分线路可能无法访问 IPv6 站点。关闭时仅配置 IPv4。',
+split:'开启后可选择仅代理指定应用，或让指定应用直连。关闭时手机应用统一按当前模式处理，Flow 自身除外。',
+include:'只有勾选的应用进入 VPN，其他应用继续使用原网络。至少选择一个应用，再返回设置。',
+exclude:'勾选的应用不进入 VPN，其他应用按当前模式处理。系统禁止非 VPN 流量时，排除的应用可能无法联网。',
+app:'点按切换勾选状态。仅所选模式下，勾选表示进入 VPN；排除模式下，勾选表示直连。',
+hot:'在系统开启热点后，让已连接热点的设备手动使用 Flow 代理。仅接管设置了代理的 TCP 流量，未设置的应用可能直连。',
+usb:'使用数据线连接电脑并开启系统 USB 网络共享。在电脑设置 HTTP 或 SOCKS5 代理，地址和端口以此处显示为准。',
+keepSharing:'关闭时，断开 VPN 会清除两个共享开关。开启后保留开关和加密保存的密码，断线暂停转发，线路恢复并验证通过后继续。',
+rotate:'立即更换共享密码并断开旧连接。已连接的电脑或平板需要填写新密码才能再次使用代理。',
+connect:'启动手机 VPN。只有线路验证通过且识别到对应网卡，才会开始共享。',
+diagnose:'通过所选代理链路请求 Cloudflare，检查 HTTPS 是否可达。检测通过只说明此次请求成功，无法证明所有网站、DNS 和 IPv6 均正常。',
+copy:'将当前流量、分流和连接诊断摘要复制到系统剪贴板。不会自动发送，分享前可先检查内容。',
+speed:'通过当前代理下载约 5 MB 测试数据，测量握手与响应耗时及单连接下载速度。会消耗手机和节点流量，不测试上传速度。',
+test:'直接测试到各节点服务器的 TCP 建连耗时。150 毫秒以内为绿色，更高为黄色，超时或失败为红色。结果不代表完整代理速度。',
+manage:'进入编辑状态后，可以逐个删除节点。再次更新同一来源时，被删除的节点可能重新出现。',
+pick:'将此节点设为出口，连接中更换可能导致短暂中断。开启自动选线后，下次连接可能选择其他出口。',
+erase:'准备删除这个节点。还需要点击确认删除才会从本机移除，原始订阅和文件不会改变。',
+confirmDelete:'从本机移除此节点。若正在使用 VPN 请先断开。删除最后一个节点后需要重新导入。',
+cancelDelete:'保留此节点并退出删除确认，其他编辑结果不变。',
+resume:'恢复域名分流，已保存的直连和代理规则会重新生效。',
+new:'填写域名并选择直连或代理。规则也适用于子域名，无需填写协议、端口或路径。',
+edit:'修改该域名或处理方式，也可以在编辑页删除。多个规则匹配时优先使用更具体的域名。',
+direct:'匹配这个域名和子域名的请求使用本地网络，目标可看到直连出口地址。',
+proxy:'匹配这个域名和子域名的请求走当前代理节点。双跳开启时会经过入口和出口。',
+defaultD:'没有匹配任何域名规则时直接访问。只有明确指定代理的域名会走节点。',
+defaultP:'未匹配域名统一交给代理。只有明确指定直连的域名会使用原网络。',
+commit:'保存域名和处理方式。相同域名不能重复添加，全局模式下保存的规则暂不生效。',
+remove:'从本地删除这条域名规则。之后该域名将匹配其他适用规则或使用默认处理方式。',
+prev:'查看上一页域名规则，已保存的规则不受翻页影响。',next:'查看更多已保存的域名规则。翻页不会改变匹配顺序。',
+file:'选择不超过 3 MB 的 Clash YAML 文件，读取 proxies 节点列表。先预览再确认，链接订阅组不会被替换。',
+add:'粘贴可信的 HTTPS 订阅地址，获取节点并预览变化。链接可能包含个人令牌，请勿公开分享。',
+update:'从上次保存的 HTTPS 地址重新获取节点。确认前仍保留旧配置，更新失败也不会清空原列表。',
+accept:'确认替换同来源的节点组，优先保留同名选择。原节点消失时改用新组首项，双跳需要重新指定入口。',
+close:'返回上一层。已切换的设置会保留，未确认的导入、规则编辑或入口选择会取消。',
+down:'当前代理内核每秒接收的数据量，包含共享和检测流量。断开后归零。',up:'当前代理内核每秒发出的数据量，包含共享和检测流量。断开后归零。',
+'本次下载':'从这次连接开始累计接收的流量，包含共享与线路检测。','本次上传':'从这次连接开始累计发出的流量，包含共享与线路检测。',
+'应用范围':'进入隧道的应用再按规则或全局模式处理，未进入隧道的应用不经过 Flow。',
+'默认处理':'在没有匹配域名规则时使用的策略，全局模式始终走代理。','域名规则':'已保存的规则总数，全局模式下这些规则暂停使用。',
+'地址族':'默认只配置 IPv4。双栈表示同时配置 IPv4 和 IPv6，实际公网出口需要另行验证。',
+'共享网卡':'显示当前已绑定代理的网络接口，不代表已有设备正在使用。',
+'协议':'共享支持 HTTP 和 SOCKS5 的 TCP 请求。另一台设备需要在系统或应用中手动设置代理。',
+'用户名':'在另一台设备的代理认证中填写此用户名，须和对应密码一起使用。',
+'密码':'仅用于局域网代理认证。不要分享给不受信任的设备，泄露后可在这里更换。',
+'按名称比较':'增删统计按节点名称计算。同名节点即使地址或密码改变，也不计为新增。'
+}
+const assist=document.createElement('div')
+assist.className='assist';assist.hidden=true
+assist.innerHTML='<div class="bubble"><section class="explain" role="dialog" aria-modal="true" aria-labelledby="helpTitle"><h3 id="helpTitle"></h3><p></p><button>知道了</button></section></div>'
+root.append(assist)
+let hold,holding,origin,ignoreClick=false
+const bubble=assist.firstElementChild
+let closingHelp=false
+function hideHelp(){
+ if(assist.hidden||closingHelp)return
+ closingHelp=true
+ api.helpShade?.(false,reduce.matches)
+ const finish=()=>{
+  assist.hidden=true;ignoreClick=false;closingHelp=false
+  ;(screen?tray:home).inert=false
+ }
+ if(reduce.matches){finish();return}
+ const timing={duration:220,easing:'ease-in-out'}
+ bubble.animate([{transform:getComputedStyle(bubble).transform},{transform:'scale(.95)'}],timing)
+ assist.animate([{opacity:getComputedStyle(assist).opacity},{opacity:0}],timing).onfinish=finish
+}
+function placeHelp(el){
+ const r=el.getBoundingClientRect(),bounds=root.getBoundingClientRect()
+ const x=r.left+r.width/2-bounds.left,top=r.top-bounds.top,bottom=r.bottom-bounds.top
+ const pad=parseFloat(getComputedStyle(root).getPropertyValue('--status'))+10
+ const below=bounds.height-bottom-24,above=top-pad-14
+ const left=Math.max(16,Math.min(x-bubble.offsetWidth/2,bounds.width-bubble.offsetWidth-16))
+ bubble.style.left=left+'px'
+ bubble.style.setProperty('--arrow',Math.max(26,Math.min(x-left,bubble.offsetWidth-26))+'px')
+ bubble.style.maxHeight='none'
+ const up=below<bubble.offsetHeight&&above>below
+ bubble.classList.toggle('above',up)
+ bubble.style.maxHeight=Math.max(60,up?above:below)+'px'
+ bubble.style.top=(up?top-14-bubble.offsetHeight:bottom+14)+'px'
+}
+window.addEventListener('resize',()=>{cancelHold();hideHelp()})
+function cancelHold(){clearTimeout(hold);holding=null}
+function explain(el){
+ let key=el.dataset.a||el.dataset.rate||el.dataset.help||''
+ if(!(key in guide))key=key.replace(/\d+$/,'')
+ let title=(el.getAttribute('aria-label')||el.querySelector('.grow')?.textContent||el.textContent).trim()
+ if(el.querySelector('input')){const field=el.querySelector('input');key=field.id==='url'?'add':'new';title=field.placeholder}
+ if(!key&&/^(链接订阅|本地文件) · /.test(title))key='nodes'
+ if(!key&&title.startsWith('应用列表'))key='app'
+ if(!key)key=({'关于作者':'author','连接设置':'nodes','功能设置':'settings','订阅':'import','偏好设置':'dark','线路选择':'auto','代理链路':'multi','网络协议':'doh','本次流量':'tools','分流预览':'policy','网络状态':'diagnose','线路测速':'speed','处理方式':'proxy','代理范围':'split','名单模式':'include','共享方式':'share','共享偏好':'keepSharing','代理信息':'协议','本地文件':'file','更新概览':'accept','实时速度':'down','最近验证':'diagnose','连接状态':'diagnose','DNS':'doh','链路结果':'speed','出口':'nodes','导入方式':'import','新列表':'accept','当前模式':'resume','模式':'rules','双跳入口':'multi','当前出口':'multi','未匹配的流量':'policy','订阅链接':'add','匹配域名':'new'})[title]||title
+ const text=guide[key]
+ if(typeof text!=='string')return
+ assist.querySelector('h3').textContent=title
+ assist.querySelector('p').textContent=text
+ assist.hidden=false;ignoreClick=true
+ ;(screen?tray:home).inert=true
+ placeHelp(el)
+ api.helpShade?.(true,reduce.matches)
+ if(!reduce.matches){
+  assist.animate([{opacity:0},{opacity:1}],{duration:360,easing:'ease-in-out'})
+  const offset=bubble.classList.contains('above')?14:-14
+  bubble.animate([{transform:'translateY('+offset+'px) scale(.88)',opacity:0},{transform:'translateY(0) scale(1)',opacity:1}],{duration:420,easing:'cubic-bezier(.18,.72,.25,1)'})
+ }
+}
+root.addEventListener('pointerdown',e=>{
+ cancelHold()
+ if(e.target.matches('input')||!assist.hidden||!e.isPrimary||e.button!==0)return
+ ignoreClick=false
+ const el=e.target.closest('[data-a],[data-rate],[data-help],.row,.label,input')
+ if(!el)return
+ origin=[e.clientX,e.clientY];holding=el
+ hold=setTimeout(()=>{if(holding&&el.isConnected)explain(el)},800)
+},true)
+root.addEventListener('pointermove',e=>{if(holding&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>9)cancelHold()},true)
+for(const evt of ['pointerup','pointercancel','scroll'])root.addEventListener(evt,cancelHold,true)
+root.addEventListener('contextmenu',e=>{if(!e.target.matches('input'))e.preventDefault()})
+root.addEventListener('click',e=>{
+ if(!assist.hidden||ignoreClick){
+  e.stopImmediatePropagation();e.preventDefault()
+  if(e.target===assist||e.target.closest('.explain button'))hideHelp()
+ }
+},true)
+root.onclick=async e=>{
+let a=e.target.closest('button')?.dataset.a
+if(e.target.classList.contains('veil'))a='close'
+if(!a)return
+if(deleting)return
+if(a==='author'){
+ if(preview)window.open('https://github.com/SchriefferLab','_blank','noopener')
+ else api.openAuthor()
+ return
+}
+if(screen==='nodes'&&a==='close'){editingNodes=false;confirmNode=-1}
+if(a==='close'&&screen==='apps'&&s.split&&!s.exclude&&!s.selected.length){
+ const msg=bodyPage.querySelector('.hint')
+ if(msg){msg.hidden=false;msg.textContent='请至少选择一个应用，或关闭分应用代理。';msg.classList.add('alert')}
+ bodyPage.scrollTop=0
+ return
+}
+const id=++requestId
+const enteringChild=screen==='settings'&&['policy','apps','share','import','line','tools'].includes(a)
+const leavingRoot=a==='close'&&depth[screen]===1
+const pending=enteringChild?tray.getAnimations():leavingRoot?bodyPage.getAnimations():[]
+if(pending.length){
+await Promise.allSettled(pending.map(anim=>anim.finished))
+if(id!==requestId)return
+}
+if(a==='power'||a==='connect'){if(a==='power'||!busy)togglePower();return}
+else if(a==='close'){
+ if(screen==='review')api.applyUpdate(false)
+ screen=screen==='review'?'import':screen==='entry'?'line':screen==='import'?importParent:['policy','apps','share','line','tools'].includes(screen)?'settings':screen==='editor'?'policy':''
+}
+else if(a==='accept'){if(downloading)return;downloading=true;api.applyUpdate(true);return}
+else if(['rotate','speed','diagnose'].includes(a)){api.tool?.(a);return}
+else if(a==='copy'){api.copy?.(Array.from(bodyPage.querySelectorAll('div.row')).map(el=>el.innerText).join('\n').slice(0,700));return}
+else if(a==='multi'&&!s.multi){
+ if(nodes.length>=2){screen='entry';render()}
+ return
+}
+else if(['doh','v6','auto','failover','multi'].includes(a)){
+ s[a]=!s[a]
+ if(a==='multi')s.entry=-1
+}
+else if(a.startsWith('via')){
+ const candidate=Number(a.slice(3))
+ if(!nodes[candidate]||candidate===outlet()||nodes.length<2)return
+ s.node=outlet();s.entry=candidate;s.multi=true;screen='line'
+}
+
+else if(['hot','usb','split','keepSharing'].includes(a)){s[a]=!s[a]}
+else if(a==='import'||(a==='nodes'&&!nodes[0][0]))openImport()
+else if(/^app\d+$/.test(a)){let pkg=packages[Number(a.slice(3))];s.selected=s.selected.includes(pkg)?s.selected.filter(x=>x!==pkg):s.selected.concat(pkg)}
+else if(a==='include'||a==='exclude')s.exclude=a==='exclude'
+else if(a==='defaultD'||a==='defaultP')s.fallback=a==='defaultP'
+else if(a==='resume')s.global=false
+else if(a==='next'||a==='prev')page+=a==='next'?1:-1
+else if(a==='new'||a.startsWith('edit')){edit=a==='new'?-1:Number(a.slice(4));[draft,via]=s.domains[edit]||['',true];screen='editor'}
+else if(a==='direct'||a==='proxy')via=a==='proxy'
+else if(a==='remove'){s.domains.splice(edit,1);screen='policy'}
+else if(a==='commit'){
+let d=draft.trim().toLowerCase()
+let err=!valid(d)?'请输入完整域名，不含协议或路径。':s.domains.some(([x],i)=>x===d&&i!==edit)?'此域名已有规则，请直接编辑。':''
+if(err){root.querySelector('#ruleerror').textContent=err;return}
+if(edit<0){s.domains.unshift([d,via]);page=0}else s.domains[edit]=[d,via]
+screen='policy'
+}
+else if(a==='dark'||a==='light'){changeTheme(a==='dark')}
+else if(a==='file'){if(downloading)return;downloading=true;api.pickFile()}
+else if(a==='add'||a==='update'){if(downloading)return;let link=bodyPage.querySelector('#url').value.trim();if(a==='add'&&!link)return;downloading=true;api.download(a==='add'?link:'')}
+else if(a==='manage'){editingNodes=!editingNodes;confirmNode=-1}
+else if(a.startsWith('erase'))confirmNode=Number(a.slice(5))
+else if(a==='cancelDelete')confirmNode=-1
+else if(a==='confirmDelete'){
+ if(confirmNode<0)return
+ deleting=true;api.deleteNode(confirmNode,s.node);return
+}
+else if(a==='test'){testing=true;api.measure()}
+else if(a.startsWith('pick')){s.node=Number(a.slice(4));screen=''}
+else if(a==='global'||a==='rules')s.global=a==='global'
+else screen=a
+
+render();save(a.startsWith('via')||['multi','doh','v6','rules','global','resume','commit','remove','defaultP','defaultD'].includes(a)||(a==='close'&&screen==='settings'))
+if(a.startsWith('pick')&&started){
+ siteStatus('检测中…')
+ api.tool?.('pick')
+}else if(a==='close'&&!screen)homeOpened()
+if(['hot','usb'].includes(a))api.tool?.('sharing')
+const destination=screen?bodyPage.querySelector('[data-a="'+a+'"]')||bodyPage.querySelector('button'):home.querySelector('[data-a="'+(a==='close'||a.startsWith('pick')?lastTrigger:a)+'"]')
+if(e.detail===0)destination?.focus({preventScroll:true})
+}
+root.oninput=e=>{if(e.target.id==='domain')draft=e.target.value}
+root.onkeydown=e=>{if(e.key==='Escape'&&!assist.hidden){hideHelp();return}if(e.key==='Escape'&&screen)root.querySelector('[data-a=close]').click();if(e.key==='Enter'&&e.target.id==='domain')root.querySelector('[data-a=commit]').click()}
+
+refreshFlow();setInterval(tick,1000)
+
+})()
+</script></body></html>

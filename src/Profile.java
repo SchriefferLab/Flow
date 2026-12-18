@@ -1,0 +1,216 @@
+package io.flowvpn.mobile;
+import android.content.*;
+import android.security.keystore.*;
+import android.util.AtomicFile;
+import java.io.*;
+import java.net.*;
+import java.security.*;
+import java.util.*;
+import javax.crypto.*;
+import javax.crypto.spec.GCMParameterSpec;
+import org.json.*;
+import org.yaml.snakeyaml.*;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
+import com.github.kr328.clash.core.bridge.Bridge;
+import kotlinx.coroutines.CompletableDeferred;
+
+final class Profile {
+ static final java.util.concurrent.ExecutorService work=java.util.concurrent.Executors.newSingleThreadExecutor();
+ static Bridge core;
+ static JSONObject data;
+ static volatile String secret=password();
+ static String password(){return UUID.randomUUID().toString().replace("-","").substring(0,16);}
+ static final String checkKey=password()+password();
+ static synchronized void sharePassword(Context context,boolean keep,boolean restore,boolean rotate)throws Exception{
+  SharedPreferences prefs=context.getSharedPreferences("flow",0);
+  String stored=prefs.getString("sharedSecret",null);
+  if(!keep){
+   if(stored!=null)prefs.edit().remove("sharedSecret").apply();
+   if(restore||rotate)secret=password();
+   return;
+  }
+  Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+  byte[] aad="Flow/Sharing".getBytes("UTF-8");
+  if(restore&&!rotate&&stored!=null){
+   byte[] raw=android.util.Base64.decode(stored,2);
+   cipher.init(2,key(),new GCMParameterSpec(128,raw,0,12));
+   cipher.updateAAD(aad);
+   secret=new String(cipher.doFinal(raw,12,raw.length-12),"UTF-8");
+   return;
+  }
+  if(rotate||restore)secret=password();
+  cipher.init(1,key());cipher.updateAAD(aad);
+  ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+  bytes.write(cipher.getIV());bytes.write(cipher.doFinal(secret.getBytes("UTF-8")));
+  prefs.edit().putString("sharedSecret",android.util.Base64.encodeToString(bytes.toByteArray(),2)).apply();
+ }
+ static File dir(Context c){return c.getFilesDir();}
+ static SecretKey key()throws Exception{
+  KeyStore k=KeyStore.getInstance("AndroidKeyStore");k.load(null);
+  if(k.containsAlias("flow"))return (SecretKey)k.getKey("flow",null);
+  KeyGenerator g=KeyGenerator.getInstance("AES","AndroidKeyStore");
+  g.init(new KeyGenParameterSpec.Builder("flow",3).setBlockModes("GCM").setEncryptionPaddings("NoPadding").build());
+  return g.generateKey();
+ }
+ static synchronized JSONObject read(Context c)throws Exception{
+  if(data==null){
+   File f=new File(dir(c),"subscription");
+   if(!f.exists())return new JSONObject().put("nodes",new JSONArray());
+   byte[] b=new AtomicFile(f).readFully();
+   Cipher x=Cipher.getInstance("AES/GCM/NoPadding");
+   x.init(2,key(),new GCMParameterSpec(128,b,0,12));
+   data=new JSONObject(new String(x.doFinal(b,12,b.length-12),"UTF-8"));
+  }
+  return data;
+ }
+ static JSONObject parse(String raw)throws Exception{
+  LoaderOptions opts=new LoaderOptions();opts.setMaxAliasesForCollections(24);opts.setNestingDepthLimit(32);
+  Object doc=new Yaml(new SafeConstructor(opts)).load(raw);
+  List list=(List)((Map)doc).get("proxies");
+  JSONArray nodes=new JSONArray();Set<String> seen=new HashSet<>();
+  for(Object item:list){
+   JSONObject n=new JSONObject((Map)item);
+   String name=n.getString("name");
+   if(name.isEmpty()||name.length()>180||!seen.add(name)||n.optString("server").isEmpty()||n.optInt("port")<1||n.optInt("port")>65535||!n.has("type"))throw new IOException();
+   if(Arrays.asList("direct","reject","pass","dns","compatible").contains(n.getString("type").toLowerCase(Locale.ROOT)))throw new IOException();
+   for(String forbidden:new String[]{"dialer-proxy","interface-name","routing-mark","certificate","private-key-file","ca","ca-str","ip-version"})n.remove(forbidden);
+   nodes.put(n);
+  }
+  if(nodes.length()==0)throw new IOException();
+  return new JSONObject().put("nodes",nodes);
+ }
+ static JSONObject download(Context c,String address)throws Exception{
+  if(address.isEmpty())address=read(c).getString("url");
+  URL url=new URL(address);
+  if(!url.getProtocol().equals("https"))throw new IOException();
+  HttpURLConnection h=(HttpURLConnection)url.openConnection();
+  h.setConnectTimeout(12000);h.setReadTimeout(15000);h.setRequestProperty("User-Agent","clash.meta/Flow-0.4");
+  try(InputStream in=h.getInputStream()){
+   return stage(c,in,address);
+  }finally{h.disconnect();}
+ }
+ static void importStream(Context c,InputStream in,String address)throws Exception{
+  stage(c,in,address);commit(c);
+ }
+ static JSONObject staged;
+ static int choice;
+ static JSONObject stage(Context c,InputStream in,String address)throws Exception{
+   staged=null;
+   ByteArrayOutputStream buf=new ByteArrayOutputStream();
+   byte[] b=new byte[16384];int n;
+   while((n=in.read(b))!=-1){if(buf.size()+n>3145728)throw new IOException();buf.write(b,0,n);}
+  JSONObject incoming=parse(buf.toString("UTF-8"));
+  try{load(c,incoming,new JSONObject().put("validateAll",true),new JSONObject());}
+  finally{if(core!=null)core.nativeReset();}
+  JSONObject old=read(c);
+  int split=linkCount(old);
+  JSONArray existing=old.getJSONArray("nodes"),fresh=incoming.getJSONArray("nodes");
+  JSONArray merged=new JSONArray();
+  boolean local=address.isEmpty();
+  for(int i=0;local&&i<split;i++)merged.put(existing.get(i));
+  for(int i=0;i<fresh.length();i++)merged.put(fresh.get(i));
+  for(int i=split;!local&&i<existing.length();i++)merged.put(existing.get(i));
+  int previous=new JSONObject(c.getSharedPreferences("flow",0).getString("ui","{}")).optInt("node",0);
+  boolean lost=false;
+  choice=local?split:0;
+  if(previous>=0&&previous<existing.length()){
+   if(local!=(previous>=split))choice=local?previous:fresh.length()+previous-split;
+   else{
+    lost=true;
+    for(int i=0;i<fresh.length();i++)if(fresh.getJSONObject(i).getString("name").equals(existing.getJSONObject(previous).getString("name"))){
+     choice=(local?split:0)+i;lost=false;break;
+    }
+   }
+  }
+  Set<String> before=new HashSet<>(),after=new HashSet<>();
+  for(int i=local?split:0;i<(local?existing.length():split);i++)before.add(existing.getJSONObject(i).getString("name"));
+  for(int i=0;i<fresh.length();i++)after.add(fresh.getJSONObject(i).getString("name"));
+  int count=before.size();before.retainAll(after);
+  staged=new JSONObject().put("nodes",merged).put("links",local?split:fresh.length()).put("url",local?old.optString("url"):address);
+  return new JSONObject().put("local",local).put("added",after.size()-before.size()).put("removed",count-before.size())
+   .put("total",fresh.length()).put("lost",lost).put("changed",!local&&split>0&&!address.equals(old.optString("url")));
+ }
+ static int commit(Context c)throws Exception{
+  if(staged==null)throw new IOException();
+  persist(c,staged);staged=null;select(c,choice);return choice;
+ }
+ // Profiles from 0.2 have only one source, identified by the saved URL.
+ static int linkCount(JSONObject profile)throws JSONException{
+  return profile.optInt("links",profile.optString("url").isEmpty()?0:profile.getJSONArray("nodes").length());
+ }
+ static void select(Context c,int index)throws JSONException{
+  SharedPreferences prefs=c.getSharedPreferences("flow",0);
+  JSONObject state=new JSONObject(prefs.getString("ui","{}")).put("node",index);
+  state.put("multi",false).put("entry",-1);
+  prefs.edit().putString("ui",state.toString()).apply();
+ }
+ static int remove(Context c,int index,int selected)throws Exception{
+  JSONObject old=read(c);
+  JSONArray nodes=old.getJSONArray("nodes"),remaining=new JSONArray();
+  int split=linkCount(old);
+  if(index<0||index>=nodes.length())throw new IOException();
+  for(int i=0;i<nodes.length();i++)if(i!=index)remaining.put(nodes.get(i));
+  if(index<split)split--;
+  persist(c,new JSONObject().put("nodes",remaining).put("links",split)
+    .put("url",split==0?"":old.optString("url")));
+  int next=Math.max(0,Math.min(remaining.length()-1,selected>index?selected-1:selected));
+  select(c,next);
+  return next;
+ }
+ static synchronized void persist(Context c,JSONObject next)throws Exception{
+  Cipher x=Cipher.getInstance("AES/GCM/NoPadding");x.init(1,key());
+  AtomicFile f=new AtomicFile(new File(dir(c),"subscription"));FileOutputStream out=f.startWrite();
+  try{out.write(x.getIV());out.write(x.doFinal(next.toString().getBytes("UTF-8")));f.finishWrite(out);data=next;}
+  catch(Exception e){f.failWrite(out);throw e;}
+ }
+ static synchronized void load(Context c,JSONObject profile,JSONObject s,JSONObject shares)throws Exception{
+  File home=dir(c);
+  if(core==null){core=new Bridge();core.nativeInit(home.getPath(),"0.4",android.os.Build.VERSION.SDK_INT);}
+  JSONArray nodes=profile.getJSONArray("nodes");
+  JSONObject node=nodes.getJSONObject(s.optInt("node",0));
+  JSONObject exit=new JSONObject(node.toString()).put("name","FlowNode");
+  JSONArray proxies=new JSONArray().put(exit);
+  if(s.optBoolean("validateAll"))for(int i=1;i<nodes.length();i++)proxies.put(new JSONObject(nodes.getJSONObject(i).toString()).put("name","Check"+i));
+  if(s.optBoolean("multi")){
+   int entry=s.getInt("entry");
+   if(entry==s.getInt("node"))throw new IOException();
+   proxies.put(new JSONObject(nodes.getJSONObject(entry).toString()).put("name","FlowEntry"));
+   exit.put("dialer-proxy","FlowEntry");
+  }
+  boolean v6=s.optBoolean("v6");
+  JSONObject config=new JSONObject().put("proxies",proxies)
+    .put("mode","rule").put("log-level","silent").put("ipv6",v6);
+  if(s.optBoolean("doh")||v6){
+   String resolver=s.optBoolean("doh")?"https://1.1.1.1/dns-query#FlowNode":"https://1.1.1.1/dns-query";
+   config.put("dns",new JSONObject().put("enable",true).put("ipv6",v6).put("enhanced-mode","fake-ip")
+     .put("fake-ip-range","198.18.0.1/16").put("nameserver",new JSONArray().put(resolver))
+     .put("proxy-server-nameserver",new JSONArray().put(s.optBoolean("doh")?"https://1.1.1.1/dns-query":"https://1.1.1.1/dns-query")));
+  }
+  JSONArray rules=new JSONArray();
+  if(s.has("probePort"))rules.put("IN-NAME,flowCheck,FlowNode");
+  JSONArray domains=s.optJSONArray("domains");
+  if(!s.optBoolean("global")&&domains!=null){
+   ArrayList<JSONArray> ordered=new ArrayList<>();
+   for(int i=0;i<domains.length();i++)ordered.add(domains.getJSONArray(i));
+   ordered.sort((a,b)->b.optString(0).length()-a.optString(0).length());
+   for(JSONArray r:ordered)rules.put("DOMAIN-SUFFIX,"+r.getString(0)+","+(r.getBoolean(1)?"FlowNode":"DIRECT"));
+  }
+  rules.put("MATCH,"+(s.optBoolean("global")||s.optBoolean("fallback",true)?"FlowNode":"DIRECT"));
+  config.put("rules",rules);
+  JSONArray listeners=new JSONArray();
+  if(s.has("probePort"))listeners.put(new JSONObject().put("name","flowCheck").put("type","http")
+    .put("listen","127.0.0.1").put("port",s.getInt("probePort"))
+    .put("users",new JSONArray().put(new JSONObject().put("username","probe").put("password",checkKey))));
+  for(Iterator<String> it=shares.keys();it.hasNext();){
+   String id=it.next();
+   listeners.put(new JSONObject().put("name",id).put("type","mixed").put("listen",shares.getString(id)).put("port",s.optInt("relayPort",7897))
+    .put("users",new JSONArray().put(new JSONObject().put("username","flow").put("password",secret))));
+  }
+  config.put("listeners",listeners);
+  File file=new File(home,"config.yaml");
+  try{
+   try(FileOutputStream out=new FileOutputStream(file)){out.write(config.toString().replace("\\/","/").getBytes("UTF-8"));}
+   CompletableDeferred cb=new CompletableDeferred();core.nativeLoad(cb,home.getPath());cb.done.get();
+  }finally{file.delete();}
+ }
+}
