@@ -1,5 +1,6 @@
 package io.flowvpn.mobile;
 import android.content.*;
+import android.net.*;
 import android.security.keystore.*;
 import android.util.AtomicFile;
 import java.io.*;
@@ -73,11 +74,24 @@ final class Profile {
    String name=n.getString("name");
    if(name.isEmpty()||name.length()>180||!seen.add(name)||n.optString("server").isEmpty()||n.optInt("port")<1||n.optInt("port")>65535||!n.has("type"))throw new IOException();
    if(Arrays.asList("direct","reject","pass","dns","compatible").contains(n.getString("type").toLowerCase(Locale.ROOT)))throw new IOException();
-   for(String forbidden:new String[]{"dialer-proxy","interface-name","routing-mark","certificate","private-key-file","ca","ca-str","ip-version"})n.remove(forbidden);
+   for(String forbidden:new String[]{"dialer-proxy","interface-name","routing-mark","certificate","private-key-file","ca","ca-str"})n.remove(forbidden);
    nodes.put(n);
   }
   if(nodes.length()==0)throw new IOException();
-  return new JSONObject().put("nodes",nodes);
+  JSONObject parsed=new JSONObject().put("nodes",nodes);
+  Object dns=((Map)doc).get("dns");
+  if(dns instanceof Map){
+   // Only accept public resolvers from known providers, never arbitrary listener or controller settings.
+   Object listDns=((Map)dns).get("proxy-server-nameserver");
+   JSONArray servers=new JSONArray();
+   if(listDns instanceof List)for(Object item:(List)listDns){
+    if(Arrays.asList("https://doh.pub/dns-query","https://dns.alidns.com/dns-query",
+      "https://1.1.1.1/dns-query","https://dns.google/dns-query","tls://119.29.29.29","tls://223.5.5.5",
+      "119.29.29.29","223.5.5.5","1.1.1.1","8.8.8.8").contains(item)&&servers.length()<8)servers.put(item);
+   }
+   if(servers.length()>0)parsed.put("nodeDns",servers);
+  }
+  return parsed;
  }
  static JSONObject download(Context c,String address)throws Exception{
   if(address.isEmpty())address=read(c).getString("url");
@@ -127,6 +141,8 @@ final class Profile {
   for(int i=0;i<fresh.length();i++)after.add(fresh.getJSONObject(i).getString("name"));
   int count=before.size();before.retainAll(after);
   staged=new JSONObject().put("nodes",merged).put("links",local?split:fresh.length()).put("url",local?old.optString("url"):address);
+  staged.put("linkDns",local?old.optJSONArray("linkDns"):incoming.optJSONArray("nodeDns"));
+  staged.put("fileDns",local?incoming.optJSONArray("nodeDns"):old.optJSONArray("fileDns"));
   return new JSONObject().put("local",local).put("added",after.size()-before.size()).put("removed",count-before.size())
    .put("total",fresh.length()).put("lost",lost).put("changed",!local&&split>0&&!address.equals(old.optString("url")));
  }
@@ -170,6 +186,8 @@ final class Profile {
   if(newEntry<0||newEntry==next)state.put("multi",false).put("entry",-1);
   else state.put("entry",newEntry);
   persist(c,new JSONObject().put("nodes",remaining).put("links",links)
+    .put("linkDns",links==0?null:old.optJSONArray("linkDns"))
+    .put("fileDns",links==remaining.length()?null:old.optJSONArray("fileDns"))
     .put("url",links==0?"":old.optString("url")));
   prefs.edit().putString("ui",state.toString()).apply();
   return next;
@@ -180,9 +198,27 @@ final class Profile {
   try{out.write(x.getIV());out.write(x.doFinal(next.toString().getBytes("UTF-8")));f.finishWrite(out);data=next;}
   catch(Exception e){f.failWrite(out);throw e;}
  }
+ // Do not feed the VPN virtual DNS interface back into its own resolver.
+ static String systemDns(Context c,Network network){
+  if(network==null)return "";
+  ConnectivityManager cm=c.getSystemService(ConnectivityManager.class);
+  NetworkCapabilities caps=cm.getNetworkCapabilities(network);
+  if(caps==null||!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN))return "";
+  LinkProperties props=cm.getLinkProperties(network);
+  if(props==null)return "";
+  LinkedHashSet<String> dns=new LinkedHashSet<>();
+  for(InetAddress addr:props.getDnsServers()){
+   if(addr.isAnyLocalAddress()||addr.isLoopbackAddress()||addr.isLinkLocalAddress())continue;
+   String ip=addr.getHostAddress();
+   if("172.19.0.2".equals(ip)||"fdfe:dcba:9876:0:0:0:0:2".equals(ip))continue;
+   dns.add((addr instanceof Inet6Address?"["+ip+"]":ip)+":53");
+  }
+  return String.join(",",dns);
+ }
  static synchronized void load(Context c,JSONObject profile,JSONObject s,JSONObject shares)throws Exception{
   File home=dir(c);
   if(core==null){core=new Bridge();core.nativeInit(home.getPath(),"0.4",android.os.Build.VERSION.SDK_INT);}
+  core.nativeNotifyDnsChanged(systemDns(c,c.getSystemService(ConnectivityManager.class).getActiveNetwork()));
   JSONArray nodes=profile.getJSONArray("nodes");
   JSONObject node=nodes.getJSONObject(s.optInt("node",0));
   JSONObject exit=new JSONObject(node.toString()).put("name","FlowNode");
@@ -197,11 +233,39 @@ final class Profile {
   boolean v6=s.optBoolean("v6");
   JSONObject config=new JSONObject().put("proxies",proxies)
     .put("mode","rule").put("log-level","silent").put("ipv6",v6);
+  int firstHop=s.optBoolean("multi")?s.getInt("entry"):s.optInt("node");
+  JSONArray nodeDns=profile.optJSONArray(firstHop<linkCount(profile)?"linkDns":"fileDns");
+  if(nodeDns==null)nodeDns=profile.optJSONArray("nodeDns");
   if(s.optBoolean("doh")||v6){
    String resolver=s.optBoolean("doh")?"https://1.1.1.1/dns-query#FlowNode":"https://1.1.1.1/dns-query";
    config.put("dns",new JSONObject().put("enable",true).put("ipv6",v6).put("enhanced-mode","fake-ip")
      .put("fake-ip-range","198.18.0.1/16").put("nameserver",new JSONArray().put(resolver))
-     .put("proxy-server-nameserver",new JSONArray().put(s.optBoolean("doh")?"https://1.1.1.1/dns-query":"https://1.1.1.1/dns-query")));
+     .put("proxy-server-nameserver",new JSONArray().put("https://1.1.1.1/dns-query").put("https://1.0.0.1/dns-query")));
+  }
+  if(nodeDns!=null&&nodeDns.length()>0){
+   JSONArray allowed=new JSONArray();
+   for(int i=0;i<nodeDns.length();i++){
+    String resolver=nodeDns.getString(i);
+    if(!config.has("dns")||resolver.startsWith("https://")||resolver.startsWith("tls://"))allowed.put(resolver);
+   }
+   if(!config.has("dns"))config.put("dns",new JSONObject().put("enable",true).put("ipv6",false)
+     .put("enhanced-mode","fake-ip").put("fake-ip-range","198.18.0.1/16").put("nameserver",allowed));
+   if(allowed.length()>0)config.getJSONObject("dns").put("proxy-server-nameserver",allowed);
+  }
+  if(!s.optBoolean("validateAll")){
+   JSONArray candidates=new JSONArray();
+   int limit=Math.min(nodes.length(),s.optInt("testLimit",nodes.length()));
+   for(int offset=0;offset<limit;offset++){
+    int i=(s.optInt("node")+offset)%nodes.length();
+    if(s.optBoolean("multi")&&s.getInt("entry")==i)continue;
+    String name="Check"+i;
+    JSONObject candidate=new JSONObject(nodes.getJSONObject(i).toString()).put("name",name);
+    if(s.optBoolean("multi"))candidate.put("dialer-proxy","FlowEntry");
+    proxies.put(candidate);candidates.put(name);
+   }
+   config.put("proxy-groups",new JSONArray().put(new JSONObject().put("name","FlowChecks")
+    .put("type","select").put("url","https://cp.cloudflare.com/generate_204")
+    .put("timeout",5000).put("interval",0).put("proxies",candidates)));
   }
   JSONArray rules=new JSONArray();
   if(s.has("probePort"))rules.put("IN-NAME,flowCheck,FlowNode");

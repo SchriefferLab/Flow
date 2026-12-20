@@ -4,6 +4,9 @@ public class Bridge {
  static {System.loadLibrary("bridge");}
  public native void nativeInit(String home,String version,int sdk);
  public native void nativeReset();
+ public native void nativeHealthCheck(CompletableDeferred callback,String group);
+ public native String nativeQueryGroup(String group,String sort);
+ public native void nativeNotifyDnsChanged(String servers);
  public native long nativeQueryTrafficTotal();
  public native long nativeQueryTrafficNow();
  public native void nativeLoad(CompletableDeferred callback,String dir);

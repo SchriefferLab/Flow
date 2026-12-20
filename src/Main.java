@@ -263,6 +263,26 @@ public class Main extends Activity {
      }catch(Exception e){t.stopSharing();}
      return;
     }
+    if(action.equals("diagnose")&&t==null&&!Tunnel.pending){
+     if(Tunnel.detail.equals("正在测试当前节点…"))return;
+     Tunnel.detail="正在测试当前节点…";
+     Profile.work.execute(()->{
+      if(Tunnel.pending||Tunnel.since!=0)return;
+      String result;
+      try{
+       JSONObject profile=Profile.read(Main.this);
+       if(profile.getJSONArray("nodes").length()==0){Tunnel.detail="请先导入节点";return;}
+       int port=Check.port();
+       JSONObject settings=new JSONObject(state()).put("probePort",port);
+       Profile.load(Main.this,profile,settings,new JSONObject());
+       Check.Result r=Check.verify(port);
+       result=(r.ok?"节点可用 · ":"节点检测失败 · ")+r.description;
+      }catch(Exception e){result="节点配置加载失败";}
+      finally{if(Profile.core!=null)Profile.core.nativeReset();}
+      if(!Tunnel.pending&&Tunnel.since==0)Tunnel.detail=result;
+     });
+     return;
+    }
     if(t==null||Tunnel.pending){toast("请先连接 Flow");return;}
     if(action.equals("diagnose")){t.nextCheck=0;t.verify();return;}
     if(action.equals("rotate")||action.equals("pick")){
@@ -340,23 +360,26 @@ public class Main extends Activity {
   }
   @JavascriptInterface public void measure(){
    Profile.work.execute(()->{
-    ExecutorService pool=Executors.newFixedThreadPool(6);
+    if(Tunnel.pending){js("measured([])");return;}
+    boolean temporary=Tunnel.since==0;
     try{
-     JSONArray arr=Profile.read(Main.this).getJSONArray("nodes");
-     List<Future<Integer>> jobs=new ArrayList<>();
-     for(int i=0;i<arr.length();i++){
-      JSONObject n=arr.getJSONObject(i);
-      jobs.add(pool.submit(()->{
-       try(Socket sock=new Socket()){
-        long time=SystemClock.elapsedRealtime();
-        sock.connect(new InetSocketAddress(n.getString("server"),n.getInt("port")),2500);
-        return (int)(SystemClock.elapsedRealtime()-time);
-       }catch(Exception e){return -1;}
-      }));
+     JSONObject profile=Profile.read(Main.this);
+     int count=profile.getJSONArray("nodes").length();
+     if(!temporary){
+      int generation=Tunnel.probePort;
+      Check.workers.execute(()->{
+       try{
+        JSONArray values=Check.measure(count);
+        js(generation==Tunnel.probePort&&Tunnel.since!=0?"measured("+values+")":"measured([])");
+       }catch(Exception e){js("measured([])");}
+      });
+      return;
      }
-     JSONArray values=new JSONArray();for(Future<Integer> j:jobs)values.put(j.get());
+     Profile.load(Main.this,profile,new JSONObject(state()),new JSONObject());
+     JSONArray values=Check.measure(count);
      js("measured("+values+")");
-    }catch(Exception e){js("measured([])");}finally{pool.shutdownNow();}
+    }catch(Exception e){toast("节点测试未完成");js("measured([])");}
+    finally{if(temporary&&Profile.core!=null)Profile.core.nativeReset();}
    });
   }
  }

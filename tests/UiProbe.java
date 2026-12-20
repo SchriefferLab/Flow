@@ -46,9 +46,11 @@ public class UiProbe extends Main {
     catch(IOException expected){}
     Profile.data=null;
     Log.i("FlowUI","saved after rejection="+Profile.read(this).getJSONArray("nodes").length());
-    Profile.importStream(this,new ByteArrayInputStream(yaml.getBytes("UTF-8")),"https://example.invalid/list");
+    String linked="dns: {proxy-server-nameserver: ['https://dns.alidns.com/dns-query', 'http://example.invalid', '127.0.0.1']}\n"+yaml;
+    Profile.importStream(this,new ByteArrayInputStream(linked.getBytes("UTF-8")),"https://example.invalid/list");
     Profile.importStream(this,new ByteArrayInputStream(yaml.getBytes("UTF-8")),"");
     JSONObject merged=Profile.read(this);
+    if(merged.getJSONArray("linkDns").length()!=1||merged.has("fileDns"))throw new AssertionError();
     if(Profile.linkCount(merged)!=2||merged.getJSONArray("nodes").length()!=4)throw new AssertionError();
     try{Profile.remove(this,new JSONArray("[0,4]"),3);throw new AssertionError();}
     catch(IOException expected){}
@@ -63,6 +65,7 @@ public class UiProbe extends Main {
     Profile.remove(this,new JSONArray("[0]"),1);
     Profile.data=null;
     JSONObject restored=Profile.read(this);
+    if(restored.has("linkDns"))throw new AssertionError();
     if(Profile.linkCount(restored)!=0||restored.getJSONArray("nodes").length()!=2||!restored.optString("url").isEmpty())throw new AssertionError();
     if(Profile.linkCount(new JSONObject().put("nodes",new JSONArray().put(new JSONObject())).put("url","https://example.invalid"))!=1)throw new AssertionError();
     Log.i("FlowUI","groups, replace, delete, legacy, encrypted reload passed");

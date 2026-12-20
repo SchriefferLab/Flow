@@ -1,5 +1,5 @@
-param([switch]$Probe,[switch]$UiProbe,[switch]$Release)
-if($Release -and ($Probe -or $UiProbe)){throw 'Release signing is not available for probe builds.'}
+param([switch]$Probe,[switch]$UiProbe,[switch]$NetworkProbe,[switch]$Release)
+if($Release -and ($Probe -or $UiProbe -or $NetworkProbe)){throw 'Release signing is not available for probe builds.'}
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 Set-Location $PSScriptRoot
@@ -20,15 +20,16 @@ New-Item -ItemType Directory -Path "$dir/classes","$dir/gen","$dir/dex" | Out-Nu
 & "$bt/aapt2.exe" compile --dir res -o "$dir/res.zip"
 $manifest='AndroidManifest.xml'
 $extra=@()
-if($Probe -or $UiProbe){
+if($Probe -or $UiProbe -or $NetworkProbe){
  $manifest="$dir/probe.xml"
- $activity=if($UiProbe){'io.flowvpn.mobile.UiProbe'}else{'io.flowvpn.mobile.Probe'}
+ $activity=if($NetworkProbe){'io.flowvpn.mobile.NetworkProbe'}elseif($UiProbe){'io.flowvpn.mobile.UiProbe'}else{'io.flowvpn.mobile.Probe'}
  (Get-Content AndroidManifest.xml -Raw).Replace('.Main',$activity) | Set-Content $manifest
  $extra=@('--rename-manifest-package','io.flowvpn.probe')
 }
 & "$bt/aapt2.exe" link -I $jar --manifest $manifest @extra --java "$dir/gen" -A assets -o "$dir/app.apk" "$dir/res.zip"
 $files=(Get-ChildItem src,"$dir/gen" -Recurse -Filter *.java).FullName
 if($Probe){$files+='tests/Probe.java'}
+if($NetworkProbe){$files+='tests/NetworkProbe.java'}
 if($UiProbe){$files+='tests/UiProbe.java'}
 & "$bin/javac.exe" -encoding UTF-8 --release 8 -classpath "$jar;build/yaml.jar" -d "$dir/classes" $files
 & "$bin/jar.exe" cf "$dir/code.jar" -C "$dir/classes" .
@@ -38,7 +39,7 @@ python -c "import sys,zipfile; a=zipfile.ZipFile(sys.argv[1]); z=zipfile.ZipFile
 $signer="$bt/lib/apksigner.jar"
 if($Release){
  $keys=Join-Path $env:LOCALAPPDATA 'Flow/Signing'
- $out='build/Flow-0.9.2-arm64-release.apk'
+ $out='build/Flow-0.9.3-arm64-release.apk'
  $secret=Get-Content -LiteralPath "$keys/release.dpapi" -Raw | ConvertTo-SecureString
  try{
   $env:FLOW_SIGN_PASS=[System.Net.NetworkCredential]::new('', $secret).Password
@@ -51,7 +52,8 @@ if($Release){
  if (!(Test-Path flow.keystore)) {
   & "$bin/keytool.exe" -genkeypair -keystore flow.keystore -alias trial -storepass android -keypass android -dname CN=LocalTrial -keyalg RSA -validity 3650
  }
- $out='build/Flow-0.9.2-arm64.apk'
+ $out='build/Flow-0.9.3-arm64.apk'
+ if($NetworkProbe){$out='build/NetworkProbe.apk'}
  if($Probe){$out='build/Probe.apk'}
  if($UiProbe){$out='build/UiProbe.apk'}
  & "$bin/java.exe" -jar $signer sign --ks flow.keystore --ks-pass pass:android --out $out "$dir/aligned.apk"

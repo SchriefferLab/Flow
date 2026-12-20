@@ -459,7 +459,7 @@ if(screen==='review'){
  content=heading('本次流量')+block(summary('本次下载',size(totals[1]))+summary('本次上传',size(totals[0]))+summary('实时速度','↓ '+size(totals[3])+'/s　↑ '+size(totals[2])+'/s'))+
 
  heading('分流预览')+block(summary('应用范围',scope)+summary('默认处理',s.global?'全局代理':s.fallback?'未匹配走代理':'未匹配直连')+summary('域名规则',s.global?'暂停':s.domains.length+' 条')+summary('DNS',s.doh?'加密 · 经代理':s.v6?'加密 · 直连':'内核默认')+summary('地址族',s.v6?'双栈 · 未验证':'仅 IPv4'))+
- heading('网络状态')+block(summary('连接状态',phaseLabel)+summary('最近验证',report)+summary('共享网卡',[addresses.hot?'热点':'',addresses.usb?'USB':''].filter(Boolean).join(' + ')||'未监听')+action('diagnose','重新诊断')+action('copy','复制脱敏诊断'))+
+ heading('网络状态')+block(summary('连接状态',phaseLabel)+summary('最近验证',report)+summary('共享网卡',[addresses.hot?'热点':'',addresses.usb?'USB':''].filter(Boolean).join(' + ')||'未监听')+action('diagnose',started?'重新诊断':'测试当前节点')+action('copy','复制脱敏诊断'))+
  heading('线路测速')+block(action('speed','完整测速 · 下载约 5 MB')+(speed?summary('链路结果',speed):''))
 
 }else if(screen==='policy'){
@@ -738,7 +738,7 @@ function changeTheme(dark){
 }
 const guide={
 author:'点按头像或这一行，在 GitHub 应用或浏览器中打开 SchriefferLab 的个人主页，查看作者的公开项目。',
-site:'每次进入首页时，Flow 通过当前代理向 speed.cloudflare.com 发起 HTTPS 请求并读取 256 字节。可用表示本次请求成功，失败也可能是该网站暂时不可达。',
+site:'通过当前代理访问 Cloudflare，失败时再尝试 Google 的连通性检测地址。至少一个 HTTPS 请求成功才显示可用。',
 settings:'在这里管理线路、应用、订阅、网络共享和外观。长按任一选项可查看用途，松手不会改变设置。',
 power:'第一次连接需要系统 VPN 授权，会替换手机现有的 VPN。隧道启动后还会验证线路，点按已连接的按钮可断开。',
 nodes:'查看链接订阅和本地文件中的节点，点选出口。没有节点时会进入导入页。',
@@ -752,7 +752,7 @@ share:'先打开系统热点或 USB 网络共享，再开启对应代理。在�
 import:'支持 HTTPS 订阅和本地 Clash 文件。两种来源各保存一组节点，确认导入后只更新同一来源。',
 light:'使用浅色背景和深色文字。外观选择会保存在手机上，重新打开仍然有效。',
 dark:'使用深蓝背景和浅色文字，适合较暗的环境。切换外观不会重新连接 VPN。',
-auto:'连接时比较最多 12 个候选出口的 TCP 建连速度，优先尝试较快的线路。测速会直接联系候选出口，包括双跳模式下的出口。',
+auto:'连接前通过最多 12 个候选节点测试 HTTPS，优先使用测试成功且延迟较低的节点。双跳模式下经所选入口测试。',
 failover:'连续两次线路验证失败后尝试其他出口，最多重试三次。双跳入口保持不变。检测网站不可用也可能触发切换。',
 multi:'流量先到入口，再经出口访问目标网站。至少需要两个不同节点，选定入口后才启用。两端都可能计费，速度取决于整条链路。',
 entry:'入口是手机首先连接的节点。这里可以换入口，首页负责选出口。取消选择保留原来的设置。',
@@ -768,10 +768,10 @@ usb:'使用数据线连接电脑并开启系统 USB 网络共享。在电脑设�
 keepSharing:'关闭时，断开 VPN 会清除两个共享开关。开启后保留开关和加密保存的密码，断线暂停转发，线路恢复并验证通过后继续。',
 rotate:'立即更换共享密码并断开旧连接。已连接的电脑或平板需要填写新密码才能再次使用代理。',
 connect:'启动手机 VPN。只有线路验证通过且识别到对应网卡，才会开始共享。',
-diagnose:'通过所选代理链路请求 Cloudflare，检查 HTTPS 是否可达。检测通过只说明此次请求成功，无法证明所有网站、DNS 和 IPv6 均正常。',
+diagnose:'通过所选节点访问 Cloudflare，失败时再尝试 Google。未启动 Flow 时也能测试，不会替换系统 VPN。已有 VPN 可能影响结果。',
 copy:'将当前流量、分流和连接诊断摘要复制到系统剪贴板。不会自动发送，分享前可先检查内容。',
 speed:'通过当前代理下载约 5 MB 测试数据，测量握手与响应耗时及单连接下载速度。会消耗手机和节点流量，不测试上传速度。',
-test:'直接测试到各节点服务器的 TCP 建连耗时。150 毫秒以内为绿色，更高为黄色，超时或失败为红色。结果不代表完整代理速度。',
+test:'通过各节点访问 Cloudflare 检测地址，验证 HTTPS 请求。150 毫秒以内为绿色，更高为黄色，失败或超时为红色。结果不代表下载速度。',
 manage:'点按节点可多选，支持跨组选择或全选。结束编辑会清空勾选。重新导入同一来源时，已删除的节点可能重新出现。',
 mark:'点按勾选或取消勾选这个节点。编辑时不会切换当前线路，确认删除后才会修改本机列表。',
 markAll:'选中所有来源的节点，包括屏幕外的节点。全部选中后再次点按可以清空选择。',

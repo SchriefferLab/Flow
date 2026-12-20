@@ -22,6 +22,7 @@ public final class Tunnel extends VpnService implements TunInterface {
  boolean checking,initialChoice;
 
  Network upstream;
+ String upstreamDns;
  static boolean requested(JSONObject s){return s.optBoolean("hot")||s.optBoolean("usb");}
  void stopSharing(){sharing.stop();endpoints="{}";}
  static void afterDisconnect(JSONObject s)throws JSONException{
@@ -38,15 +39,13 @@ public final class Tunnel extends VpnService implements TunInterface {
   checking=true;
   int generation=epoch,port=probePort;
   Check.workers.execute(()->{
-   String report;
-   try{report=Check.request(port,false);}catch(Exception e){report="";}
-   final String result=report;
+   Check.Result result=Check.verify(port);
    handler.post(()->{
     if(generation!=epoch||since==0)return;
     checking=false;
-    verified=!result.isEmpty();
+    verified=result.ok;
     health=verified?"线路可用":"验证失败";
-    detail=verified?"代理 HTTPS · "+result:"代理或检测站点不可达";
+    detail=result.description;
     if(verified){initialChoice=false;failures=0;switches=0;}else{failures++;stopSharing();}
     nextCheck=SystemClock.elapsedRealtime()+(verified?45000:15000);
     notifyState(health);
@@ -118,7 +117,7 @@ public final class Tunnel extends VpnService implements TunInterface {
     int index=i.getIntExtra("candidate",!first&&active>=0&&!i.getBooleanExtra("pick",false)?active:s.optInt("node"));
     if(i.getBooleanExtra("pick",false)){switches=0;failures=0;initialChoice=false;}
     if(index==entry)index=s.optInt("node");
-    if(s.optBoolean("auto")&&first)index=Check.fastest(options,index,entry);
+    if(s.optBoolean("auto")&&first)index=Check.fastest(this,Profile.read(this),s,index);
     if(index==entry||index<0||index>=options.length())throw new Exception();
     s.put("node",index).put("probePort",probePort).put("relayPort",relayPort);
     JSONObject ips=new JSONObject().put("relay","127.0.0.1");
@@ -153,7 +152,12 @@ public final class Tunnel extends VpnService implements TunInterface {
   if(since==0||pending)return;
   try{
    Network now=getSystemService(ConnectivityManager.class).getActiveNetwork();
-   if(!Objects.equals(now,upstream)){upstream=now;epoch++;checking=false;verified=false;health="验证中";detail="网络变化，重新验证";nextCheck=0;stopSharing();}
+   String dns=Profile.systemDns(Tunnel.this,now);
+   if(!Objects.equals(now,upstream)||!dns.equals(upstreamDns)){
+    upstream=now;upstreamDns=dns;epoch++;checking=false;verified=false;
+    health="验证中";detail="网络变化，重新验证";nextCheck=0;stopSharing();
+    Profile.core.nativeNotifyDnsChanged(dns);
+   }
    if(now==null){health="网络不可用";detail="未检测到上游网络";verified=false;stopSharing();}
    else{
     if(SystemClock.elapsedRealtime()>=nextCheck)verify();

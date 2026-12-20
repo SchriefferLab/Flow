@@ -1,0 +1,57 @@
+package io.flowvpn.mobile;
+import android.util.Log;
+import java.net.*;
+import java.io.*;
+import org.json.*;
+
+// Exercise the real HTTP inbound and outbound with a fixed HTTPS destination.
+// No VPN permission, installed profiles or LAN listeners are used.
+public class NetworkProbe extends android.app.Activity {
+ static void pipe(Socket from,Socket to){
+  try{
+   byte[] buf=new byte[8192];int n;
+   while((n=from.getInputStream().read(buf))!=-1)to.getOutputStream().write(buf,0,n);
+   to.shutdownOutput();
+  }catch(IOException ignored){}
+ }
+ static void forward(ServerSocket listener,String host){
+  try(Socket local=listener.accept();Socket target=new Socket()){
+   local.setSoTimeout(9000);
+   String first=Check.line(local.getInputStream());
+   if(!first.startsWith("CONNECT "+host+":443 "))throw new IOException("unexpected destination");
+   while(!Check.line(local.getInputStream()).isEmpty()){}
+   target.connect(new InetSocketAddress(host,443),5000);
+   target.setSoTimeout(9000);
+   local.getOutputStream().write("HTTP/1.1 200 OK\r\n\r\n".getBytes("US-ASCII"));
+   Check.workers.execute(()->pipe(local,target));
+   pipe(target,local);
+  }catch(Exception e){Log.w("FlowNet","relay "+e.getClass().getSimpleName());}
+ }
+ public void onCreate(android.os.Bundle b){
+  super.onCreate(b);
+  Profile.work.execute(()->{
+   try(ServerSocket listener=new ServerSocket(0,2,InetAddress.getByName("127.0.0.1"))){
+    listener.setSoTimeout(10000);
+    int port=Check.port();
+    JSONObject p=Profile.parse("proxies:\n - {name: Test, type: http, server: 127.0.0.1, port: "+listener.getLocalPort()+"}");
+    Profile.load(this,p,new JSONObject().put("probePort",port).put("fallback",false),new JSONObject());
+    Check.workers.execute(()->forward(listener,"speed.cloudflare.com"));
+    Log.i("FlowNet","HTTPS: "+Check.request(port,false));
+    Check.workers.execute(()->{
+     try(Socket blocked=listener.accept()){
+      blocked.setSoTimeout(3000);
+      if(!Check.line(blocked.getInputStream()).startsWith("CONNECT speed.cloudflare.com:443 "))throw new AssertionError();
+      while(!Check.line(blocked.getInputStream()).isEmpty()){}
+      blocked.getOutputStream().write("HTTP/1.1 200 OK\r\n\r\n".getBytes("US-ASCII"));
+      blocked.getInputStream().read();
+     }catch(Exception e){Log.e("FlowNet","simulated outage",e);return;}
+     forward(listener,"www.gstatic.com");
+    });
+    Check.Result result=Check.verify(port);
+    Log.i("FlowNet","backup: "+result.description);
+    if(!result.ok||!result.description.startsWith("备用"))throw new AssertionError();
+   }catch(Throwable e){Log.e("FlowNet","request",e);}
+   finally{if(Profile.core!=null)Profile.core.nativeReset();runOnUiThread(this::finish);}
+  });
+ }
+}

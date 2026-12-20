@@ -17,51 +17,89 @@ final class Check {
   for(int i=0;i<8192;i++){int ch=in.read();if(ch<0)throw new EOFException();if(ch==10)return s.toString().trim();s.append((char)ch);}
   throw new IOException();
  }
- static void headers(InputStream in)throws Exception{
-  if(!line(in).matches("HTTP/1\\.[01] 200.*"))throw new IOException();
+ static void headers(InputStream in,int expected)throws Exception{
+  String status=line(in);
+  if(!status.matches("HTTP/1\\.[01] "+expected+"( .*)?"))throw new IOException();
   for(int i=0;i<80;i++)if(line(in).isEmpty())return;
   throw new IOException();
  }
+ static final class Result {
+  final boolean ok;
+  final String description;
+  Result(boolean ok,String description){this.ok=ok;this.description=description;}
+ }
+ static Result verify(int port){
+  Result first=probe(port,false,false);
+  if(first.ok||first.description.startsWith("本地"))return first;
+  Result second=probe(port,false,true);
+  if(second.ok||first.description.equals(second.description))return second;
+  return new Result(false,first.description+" / "+second.description);
+ }
  static String request(int port,boolean full)throws Exception{
+  Result result=probe(port,full,false);
+  if(!result.ok)throw new IOException(result.description);
+  return result.description;
+ }
+ static Result probe(int port,boolean full,boolean backup){
   long t=SystemClock.elapsedRealtime();
-  String host="speed.cloudflare.com";
+  String host=backup?"www.gstatic.com":"speed.cloudflare.com";
+  String stage="本地检测端口";
   int bytes=full?5000000:256;
   try(Socket raw=new Socket()){
    raw.connect(new InetSocketAddress("127.0.0.1",port),1500);raw.setSoTimeout(5500);
    String token=android.util.Base64.encodeToString(("probe:"+Profile.checkKey).getBytes("UTF-8"),2);
    raw.getOutputStream().write(("CONNECT "+host+":443 HTTP/1.1\r\nHost: "+host+":443\r\nProxy-Authorization: Basic "+token+"\r\n\r\n").getBytes("US-ASCII"));
-   headers(raw.getInputStream());
+   stage="代理握手";
+   headers(raw.getInputStream(),200);
+   stage="代理链路或 TLS 握手";
    try(SSLSocket ssl=(SSLSocket)((SSLSocketFactory)SSLSocketFactory.getDefault()).createSocket(raw,host,443,true)){
     SSLParameters params=ssl.getSSLParameters();params.setEndpointIdentificationAlgorithm("HTTPS");ssl.setSSLParameters(params);
     ssl.setSoTimeout(6000);ssl.startHandshake();
-    ssl.getOutputStream().write(("GET /__down?bytes="+bytes+" HTTP/1.1\r\nHost: "+host+"\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").getBytes("US-ASCII"));
-    InputStream in=new BufferedInputStream(ssl.getInputStream());headers(in);
+    stage="检测站点响应";
+    String path=backup?"/generate_204":"/__down?bytes="+bytes;
+    ssl.getOutputStream().write(("GET "+path+" HTTP/1.1\r\nHost: "+host+"\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").getBytes("US-ASCII"));
+    InputStream in=new BufferedInputStream(ssl.getInputStream());headers(in,backup?204:200);
+    if(backup)return new Result(true,"备用 HTTPS · "+(SystemClock.elapsedRealtime()-t)+" ms");
     long start=SystemClock.elapsedRealtime();
     byte[] buf=new byte[16384];int read=0;
     while(read<bytes){
      int n=in.read(buf,0,Math.min(buf.length,bytes-read));if(n<0)throw new IOException();
      read+=n;if(SystemClock.elapsedRealtime()-t>(full?45000:12000))throw new IOException();
     }
-    return (start-t)+" ms"+(full?" · "+String.format(Locale.US,"%.2f Mbps",bytes*.008/Math.max(1,SystemClock.elapsedRealtime()-start)):"");
+    return new Result(true,(full?"":"代理 HTTPS · ")+(start-t)+" ms"+(full?" · "+String.format(Locale.US,"%.2f Mbps",bytes*.008/Math.max(1,SystemClock.elapsedRealtime()-start)):""));
    }
-  }
+  }catch(SSLHandshakeException e){return new Result(false,"代理链路或 TLS 握手失败");}
+  catch(SocketTimeoutException e){return new Result(false,stage+"超时");}
+  catch(Exception e){return new Result(false,stage+"失败");}
  }
- static int fastest(JSONArray nodes,int current,int entry){
-  CompletionService<Integer> jobs=new ExecutorCompletionService<>(workers);
-  int count=Math.min(nodes.length(),12);
-  for(int i=0;i<count;i++){
-   final int index=(current+i)%nodes.length();
-   jobs.submit(()->{
-    if(index==entry)return -1;
-    JSONObject n=nodes.getJSONObject(index);
-    try(Socket socket=new Socket()){socket.connect(new InetSocketAddress(n.getString("server"),n.getInt("port")),2000);return index;}
-   });
+ static JSONArray measure(int count)throws Exception{
+  kotlinx.coroutines.CompletableDeferred callback=new kotlinx.coroutines.CompletableDeferred();
+  Profile.core.nativeHealthCheck(callback,"FlowChecks");
+  callback.done.get(60,TimeUnit.SECONDS);
+  JSONArray results=new JSONObject(Profile.core.nativeQueryGroup("FlowChecks","default")).getJSONArray("proxies");
+  JSONArray values=new JSONArray();
+  for(int n=0;n<count;n++)values.put(-1);
+  for(int n=0;n<results.length();n++){
+   JSONObject item=results.getJSONObject(n);
+   int i=Integer.parseInt(item.getString("name").substring(5));
+   int delay=item.optInt("delay",-1);
+   if(i>=0&&i<count&&delay>0&&delay<65535)values.put(i,delay);
   }
-  long until=SystemClock.elapsedRealtime()+2400;
-  for(int i=0;i<count;i++)try{
-   Future<Integer> f=jobs.poll(Math.max(1,until-SystemClock.elapsedRealtime()),TimeUnit.MILLISECONDS);
-   if(f==null)break;int n=f.get();if(n>=0)return n;
-  }catch(Exception ignored){}
+  return values;
+ }
+ static int fastest(android.content.Context c,JSONObject profile,JSONObject settings,int current)throws Exception{
+  JSONObject test=new JSONObject(settings.toString()).put("testLimit",12).put("node",current);
+  test.remove("relayPort");test.remove("probePort");
+  int best=Integer.MAX_VALUE;
+  try{
+   Profile.load(c,profile,test,new JSONObject());
+   JSONArray delays=measure(profile.getJSONArray("nodes").length());
+   for(int i=0;i<delays.length();i++){
+    int delay=delays.getInt(i);
+    if(delay>0&&delay<best){current=i;best=delay;}
+   }
+  }catch(Exception unavailable){return current;}
+  finally{if(Profile.core!=null)Profile.core.nativeReset();}
   return current;
  }
  static long unpack(long n){
