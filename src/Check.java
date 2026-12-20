@@ -41,10 +41,13 @@ final class Check {
   return result.description;
  }
  static Result probe(int port,boolean full,boolean backup){
+  return probe(port,full,backup,full?5000000:256);
+ }
+ static Result probe(int port,boolean full,boolean backup,int bytes){
   long t=SystemClock.elapsedRealtime();
   String host=backup?"www.gstatic.com":"speed.cloudflare.com";
   String stage="本地检测端口";
-  int bytes=full?5000000:256;
+
   try(Socket raw=new Socket()){
    raw.connect(new InetSocketAddress("127.0.0.1",port),1500);raw.setSoTimeout(5500);
    String token=android.util.Base64.encodeToString(("probe:"+Profile.checkKey).getBytes("UTF-8"),2);
@@ -90,17 +93,34 @@ final class Check {
  static int fastest(android.content.Context c,JSONObject profile,JSONObject settings,int current)throws Exception{
   JSONObject test=new JSONObject(settings.toString()).put("testLimit",12).put("node",current);
   test.remove("relayPort");test.remove("probePort");
-  int best=Integer.MAX_VALUE;
+  Map<Integer,Integer> trials=new LinkedHashMap<>();
   try{
-   Profile.load(c,profile,test,new JSONObject());
+   Profile.load(c,profile,test,new JSONObject(),trials);
    JSONArray delays=measure(profile.getJSONArray("nodes").length());
-   for(int i=0;i<delays.length();i++){
-    int delay=delays.getInt(i);
-    if(delay>0&&delay<best){current=i;best=delay;}
-   }
+   return choose(trials,delays,current,port->probe(port,false,false,65536).ok);
   }catch(Exception unavailable){return current;}
   finally{if(Profile.core!=null)Profile.core.nativeReset();}
-  return current;
+ }
+ static int choose(Map<Integer,Integer> trials,JSONArray delays,int current,java.util.function.IntPredicate download)throws Exception{
+  List<Integer> ranked=new ArrayList<>();
+  for(int i:trials.keySet())if(delays.optInt(i)>0)ranked.add(i);
+  ranked.sort(Comparator.comparingInt(i->delays.optInt(i)));
+  if(ranked.size()<2)return ranked.isEmpty()?current:ranked.get(0);
+  CompletionService<Integer> done=new ExecutorCompletionService<>(workers);
+  List<Future<Integer>> jobs=new ArrayList<>();
+  long deadline=SystemClock.elapsedRealtime()+3500;
+  try{
+   for(int i:ranked.subList(0,Math.min(3,ranked.size()))){
+    int port=trials.get(i);
+    jobs.add(done.submit(()->download.test(port)?i:-1));
+   }
+   for(int n=0;n<jobs.size();n++){
+    Future<Integer> next=done.poll(deadline-SystemClock.elapsedRealtime(),TimeUnit.MILLISECONDS);
+    if(next==null)break;
+    try{int winner=next.get();if(winner>=0)return winner;}catch(ExecutionException ignored){}
+   }
+   return ranked.get(0);
+  }finally{for(Future<?> job:jobs)job.cancel(true);}
  }
  static long unpack(long n){
   long value=n&0x3fffffffL;int shift=(int)((n>>>30)&3);

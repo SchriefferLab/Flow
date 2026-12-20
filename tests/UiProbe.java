@@ -27,9 +27,9 @@ public class UiProbe extends Main {
   Profile.work.execute(()->{
    try{
     for(boolean keep:new boolean[]{true,false}){
-     JSONObject options=new JSONObject().put("hot",true).put("usb",true).put("adb",true).put("usbLink",true).put("keepSharing",keep);
+     JSONObject options=new JSONObject().put("hot",true).put("usb",true).put("usbLink",true).put("keepSharing",keep);
      Tunnel.afterDisconnect(options);
-     if(options.getBoolean("hot")!=keep||options.getBoolean("usb")!=keep||options.getBoolean("adb")!=keep||options.getBoolean("usbLink")!=keep)throw new AssertionError();
+     if(options.getBoolean("hot")!=keep||options.getBoolean("usb")!=keep||options.getBoolean("usbLink")!=keep)throw new AssertionError();
     }
     Log.i("FlowUI","sharing preferences passed");
     Profile.sharePassword(this,true,true,true);

@@ -99,7 +99,7 @@ final class Profile {
   URL url=new URL(address);
   if(!url.getProtocol().equals("https"))throw new IOException();
   HttpURLConnection h=(HttpURLConnection)url.openConnection();
-  h.setConnectTimeout(12000);h.setReadTimeout(15000);h.setRequestProperty("User-Agent","clash.meta/Flow-1.0.3");
+  h.setConnectTimeout(12000);h.setReadTimeout(15000);h.setRequestProperty("User-Agent","clash.meta/Flow-1.0.4");
   try(InputStream in=h.getInputStream()){
    return stage(c,in,address);
   }finally{h.disconnect();}
@@ -222,11 +222,18 @@ final class Profile {
   }
   return String.join(",",dns);
  }
- static synchronized void load(Context c,JSONObject profile,JSONObject s,JSONObject shares)throws Exception{
+ static void load(Context c,JSONObject profile,JSONObject s,JSONObject shares)throws Exception{
+  load(c,profile,s,shares,null);
+ }
+ static JSONObject probeListener(String name,int port)throws JSONException{
+  return new JSONObject().put("name",name).put("type","http").put("listen","127.0.0.1").put("port",port)
+    .put("users",new JSONArray().put(new JSONObject().put("username","probe").put("password",checkKey)));
+ }
+ static synchronized void load(Context c,JSONObject profile,JSONObject s,JSONObject shares,Map<Integer,Integer> trials)throws Exception{
   File home=new File(dir(c),"engine");
   if(!home.isDirectory()&&!home.mkdirs())throw new IOException();
   Policy.installGeo(c,home);
-  if(core==null){core=new Bridge();core.nativeInit(home.getPath(),"1.0.3",android.os.Build.VERSION.SDK_INT);}
+  if(core==null){core=new Bridge();core.nativeInit(home.getPath(),"1.0.4",android.os.Build.VERSION.SDK_INT);}
   core.nativeNotifyDnsChanged(systemDns(c,c.getSystemService(ConnectivityManager.class).getActiveNetwork()));
   JSONArray nodes=profile.getJSONArray("nodes");
   JSONObject node=nodes.getJSONObject(s.optInt("node",0));
@@ -261,6 +268,7 @@ final class Profile {
      .put("enhanced-mode","fake-ip").put("fake-ip-range","198.18.0.1/16").put("nameserver",allowed));
    if(allowed.length()>0)config.getJSONObject("dns").put("proxy-server-nameserver",allowed);
   }
+  JSONArray listeners=new JSONArray(),rules=new JSONArray();
   if(!s.optBoolean("validateAll")){
    JSONArray candidates=new JSONArray();
    int limit=Math.min(nodes.length(),s.optInt("testLimit",nodes.length()));
@@ -271,12 +279,18 @@ final class Profile {
     JSONObject candidate=new JSONObject(nodes.getJSONObject(i).toString()).put("name",name);
     if(s.optBoolean("multi"))candidate.put("dialer-proxy","FlowEntry");
     proxies.put(candidate);candidates.put(name);
+    if(trials!=null){
+     int port;
+     do{port=Check.port();}while(trials.containsValue(port));
+     trials.put(i,port);
+     listeners.put(probeListener("trial"+i,port));
+     rules.put("IN-NAME,trial"+i+","+name);
+    }
    }
    config.put("proxy-groups",new JSONArray().put(new JSONObject().put("name","FlowChecks")
     .put("type","select").put("url","https://cp.cloudflare.com/generate_204")
     .put("timeout",5000).put("interval",0).put("proxies",candidates)));
   }
-  JSONArray rules=new JSONArray();
   if(s.has("probePort"))rules.put("IN-NAME,flowCheck,FlowNode");
   JSONArray domains=s.optJSONArray("domains");
   if(!s.optBoolean("global")&&domains!=null){
@@ -299,10 +313,7 @@ final class Profile {
    for(Map.Entry<Integer,String> app:apps.entrySet())mapping.add(app.getKey()+":"+app.getValue());
    core.nativeNotifyInstalledAppChanged(mapping.toString());
   }
-  JSONArray listeners=new JSONArray();
-  if(s.has("probePort"))listeners.put(new JSONObject().put("name","flowCheck").put("type","http")
-    .put("listen","127.0.0.1").put("port",s.getInt("probePort"))
-    .put("users",new JSONArray().put(new JSONObject().put("username","probe").put("password",checkKey))));
+  if(s.has("probePort"))listeners.put(probeListener("flowCheck",s.getInt("probePort")));
   for(Iterator<String> it=shares.keys();it.hasNext();){
    String id=it.next();
    listeners.put(new JSONObject().put("name",id).put("type","mixed").put("listen",shares.getString(id)).put("port",s.optInt("relayPort",7897))

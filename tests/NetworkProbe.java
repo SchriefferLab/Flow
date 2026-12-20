@@ -27,11 +27,12 @@ public class NetworkProbe extends android.app.Activity {
    pipe(target,local);
   }catch(Exception e){Log.w("FlowNet","relay "+e.getClass().getSimpleName());}
  }
+ // System and Mixed must bind a real local address even in this isolated test.
  // Exercise a synthetic TUN without registering an Android VPN or changing routes.
  static void testTun(String stack)throws Exception{
   android.os.ParcelFileDescriptor[] pair=android.os.ParcelFileDescriptor.createSocketPair();
   try(android.os.ParcelFileDescriptor peer=pair[1]){
-   Profile.core.nativeStartTun(pair[0].detachFd(),stack,"172.19.0.1/30","172.19.0.2","0.0.0.0",
+   Profile.core.nativeStartTun(pair[0].detachFd(),stack,"127.0.0.1/30","127.0.0.2","0.0.0.0",
     new com.github.kr328.clash.core.bridge.TunInterface(){
      public int querySocketUid(int proto,String src,String dst){return -1;}
      public void markSocket(int fd){}
@@ -95,6 +96,23 @@ public class NetworkProbe extends android.app.Activity {
  public void onCreate(android.os.Bundle b){
   super.onCreate(b);
   if(getIntent().getBooleanExtra("linkTest",false)){Profile.work.execute(this::linkTest);return;}
+  if(getIntent().getBooleanExtra("cloud",false)){
+   new Thread(()->{
+    try{
+     android.net.ConnectivityManager cm=getSystemService(android.net.ConnectivityManager.class);
+     for(String host:new String[]{"codex-cloud-backend.chatgpt.com","chatgpt.com","ab.chatgpt.com","auth.openai.com"}){
+      if(!cm.getNetworkCapabilities(cm.getActiveNetwork()).hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN))return;
+      HttpURLConnection h=(HttpURLConnection)new URL("https://"+host+"/").openConnection();
+      try{
+       h.setInstanceFollowRedirects(false);h.setConnectTimeout(6000);h.setReadTimeout(6500);
+       Log.i("FlowCloud",host+" "+h.getResponseCode()+" "+h.getContentType()+" challenge="+h.getHeaderField("cf-mitigated"));
+      }catch(Exception e){Log.i("FlowCloud",host+" "+e.getClass().getSimpleName());}
+      finally{h.disconnect();}
+     }
+    }catch(Exception error){Log.i("FlowCloud",error.getClass().getSimpleName());}finally{runOnUiThread(this::finish);}
+   }).start();
+   return;
+  }
   if(getIntent().getBooleanExtra("benchmark",false)){
    new Thread(()->{
     try{
@@ -121,10 +139,20 @@ public class NetworkProbe extends android.app.Activity {
   Profile.work.execute(()->{
    try(ServerSocket listener=new ServerSocket(0,2,InetAddress.getByName("127.0.0.1"))){
     listener.setSoTimeout(10000);
+    java.util.Map<Integer,Integer> samples=new java.util.LinkedHashMap<>();
+    for(int k=0;k<5;k++)samples.put(k,k);
+    JSONArray delays=new JSONArray("[12,25,41,48,-1]");
+    if(Check.choose(samples,delays,4,k->k==1)!=1||Check.choose(samples,delays,4,k->k>=3)!=0
+      ||Check.choose(samples,new JSONArray(),4,k->true)!=4)throw new AssertionError("auto selection");
+    Log.i("FlowNet","auto selection and fallback passed");
     int port=Check.port();
     JSONObject p=Profile.parse("proxies:\n - {name: Test, type: http, server: 127.0.0.1, port: "+listener.getLocalPort()+"}");
     Profile.load(this,p,new JSONObject().put("doh",true),new JSONObject());
-    for(String stack:Policy.STACKS)testTun(stack);
+    String selected=getIntent().getStringExtra("stack");
+    if(selected==null){for(String stack:Policy.STACKS)testTun(stack);}
+    else if(java.util.Arrays.asList(Policy.STACKS).contains(selected)){
+     testTun(selected);return;
+    }
     Profile.core.nativeReset();
     Profile.load(this,p,new JSONObject().put("probePort",port).put("fallback",false),new JSONObject());
     Check.workers.execute(()->forward(listener,"speed.cloudflare.com"));

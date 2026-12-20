@@ -10,7 +10,7 @@ final class Sharing {
  final Map<String,Relay> relays=new HashMap<>();
  synchronized String sync(JSONObject ips,int port){
   JSONObject result=new JSONObject();
-  for(String key:new String[]{"hot","usb","adb","usbLink"}){
+  for(String key:new String[]{"hot","usb","usbLink"}){
    String ip=ips.optString(key);
    int prefix="usbLink".equals(key)?ips.optInt("usbPrefix",-1):0;
    if("usbLink".equals(key)&&(prefix<24||prefix>30))ip="";
@@ -88,6 +88,8 @@ final class Sharing {
    Socket core=new Socket();sockets.add(core);
    try{
     if(server.isClosed())return;
+    client.setTcpNoDelay(true);
+    core.setTcpNoDelay(true);
     core.connect(new InetSocketAddress("127.0.0.1",port),2000);
     InputStream incoming=new BufferedInputStream(client.getInputStream(),8192);
     if(prefix!=0){
