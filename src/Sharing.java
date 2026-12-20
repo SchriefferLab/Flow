@@ -10,7 +10,7 @@ final class Sharing {
  final Map<String,Relay> relays=new HashMap<>();
  synchronized String sync(JSONObject ips,int port){
   JSONObject result=new JSONObject();
-  for(String key:new String[]{"hot","usb"}){
+  for(String key:new String[]{"hot","usb","adb"}){
    String ip=ips.optString(key);
    Relay old=relays.get(key);
    if(old!=null&&(!ip.equals(old.ip)||port!=old.port||old.server.isClosed())){

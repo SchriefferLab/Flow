@@ -23,10 +23,10 @@ public final class Tunnel extends VpnService implements TunInterface {
 
  Network upstream;
  String upstreamDns;
- static boolean requested(JSONObject s){return s.optBoolean("hot")||s.optBoolean("usb");}
+ static boolean requested(JSONObject s){return s.optBoolean("hot")||s.optBoolean("usb")||s.optBoolean("adb");}
  void stopSharing(){sharing.stop();endpoints="{}";}
  static void afterDisconnect(JSONObject s)throws JSONException{
-  if(!s.optBoolean("keepSharing"))s.put("hot",false).put("usb",false);
+  if(!s.optBoolean("keepSharing"))s.put("hot",false).put("usb",false).put("adb",false);
  }
  void syncSharing()throws Exception{
   JSONObject s=settings();
@@ -100,6 +100,8 @@ public final class Tunnel extends VpnService implements TunInterface {
  }
  static JSONObject addresses(Context c,JSONObject s)throws Exception{
   JSONObject out=new JSONObject();
+  if(s.optBoolean("adb"))out.put("adb","127.0.0.1");
+  if(!s.optBoolean("usb")&&!s.optBoolean("hot"))return out;
   ConnectivityManager cm=c.getSystemService(ConnectivityManager.class);
   HashSet<String> upstream=new HashSet<>();
   for(Network n:cm.getAllNetworks()){

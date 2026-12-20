@@ -26,15 +26,18 @@ with sync_playwright() as w:
     ui=Path('assets/index.html').read_text(encoding='utf8')
     p.set_content(ui.replace('<body>','<body>'+mock))
     assert not p.locator('#flow-ios.night').count()
-    act('settings','share','usb')
+    act('settings','share','usb','adb')
+    p.evaluate("vpnState(Date.now(),false,{adb:'127.0.0.1'},'demo','线路可用')")
+    assert '127.0.0.1:17897' in p.locator('.sheet').inner_text()
     p.evaluate("vpnState(Date.now(),false,{},'demo');vpnState(0,false,{},'demo')")
     assert p.locator('[data-a=usb]').get_attribute('aria-checked')=='false'
-    act('keepSharing','hot','usb')
+    assert p.locator('[data-a=adb]').get_attribute('aria-checked')=='false'
+    act('keepSharing','hot','usb','adb')
     p.evaluate("vpnState(Date.now(),false,{},'demo');vpnState(0,false,{},'demo')")
-    for key in ['usb','hot']:
+    for key in ['usb','hot','adb']:
         assert p.locator('[data-a='+key+']').get_attribute('aria-checked')=='true'
     assert '分钟' not in p.locator('.sheet').inner_text()
-    act('usb','hot','keepSharing','close','close')
+    act('adb','usb','hot','keepSharing','close','close')
     act('nodes')
     assert p.evaluate('goBack()')
     p.locator('.sheet').wait_for(state='hidden')

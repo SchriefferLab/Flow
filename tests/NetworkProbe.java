@@ -50,6 +50,29 @@ public class NetworkProbe extends android.app.Activity {
  }
  public void onCreate(android.os.Bundle b){
   super.onCreate(b);
+  if(getIntent().getBooleanExtra("benchmark",false)){
+   new Thread(()->{
+    try{
+     android.net.ConnectivityManager cm=getSystemService(android.net.ConnectivityManager.class);
+     if(!cm.getNetworkCapabilities(cm.getActiveNetwork()).hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)){
+      Log.w("FlowBench","No VPN for probe");return;
+     }
+     for(int i=0;i<2;i++){
+      HttpURLConnection h=(HttpURLConnection)new URL("https://speed.cloudflare.com/__down?bytes=2000000").openConnection();
+      h.setConnectTimeout(7500);h.setReadTimeout(8000);h.setUseCaches(false);
+      h.setRequestProperty("Accept-Encoding","identity");
+      long start=System.nanoTime();int size=0;
+      try(InputStream in=h.getInputStream()){
+       long first=System.nanoTime();byte[] buf=new byte[32768];int n;
+       while((n=in.read(buf))>0&&size<2000000)size+=n;
+       Log.i("FlowBench","bytes="+size+" header_ms="+(first-start)/1000000+" total_ms="+(System.nanoTime()-start)/1000000);
+      }finally{h.disconnect();}
+     }
+    }catch(Exception e){Log.e("FlowBench",e.getClass().getSimpleName());}
+    finally{runOnUiThread(this::finish);}
+   }).start();
+   return;
+  }
   Profile.work.execute(()->{
    try(ServerSocket listener=new ServerSocket(0,2,InetAddress.getByName("127.0.0.1"))){
     listener.setSoTimeout(10000);
