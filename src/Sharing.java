@@ -34,8 +34,10 @@ final class Sharing {
     ||!local.isSiteLocalAddress()||local.equals(peer))return false;
   byte[] a=local.getAddress(),b=peer.getAddress();
   int mask=(1<<(32-prefix))-1;
-  return a[0]==b[0]&&a[1]==b[1]&&a[2]==b[2]&&((a[3]^b[3])&~mask)==0
-    &&(b[3]&mask)!=0&&(b[3]&mask)!=mask;
+  // Convert before XOR so IPv4 octets on opposite sides of 127 stay in the same /24.
+  int gateway=a[3]&255,client=b[3]&255;
+  return a[0]==b[0]&&a[1]==b[1]&&a[2]==b[2]&&((gateway^client)&~mask)==0
+    &&(client&mask)!=0&&(client&mask)!=mask;
  }
  static void authorizeHttp(InputStream from,OutputStream to)throws IOException{
   // Only the private loopback hop receives Flow's authorization header.

@@ -99,7 +99,7 @@ final class Profile {
   URL url=new URL(address);
   if(!url.getProtocol().equals("https"))throw new IOException();
   HttpURLConnection h=(HttpURLConnection)url.openConnection();
-  h.setConnectTimeout(12000);h.setReadTimeout(15000);h.setRequestProperty("User-Agent","clash.meta/Flow-1.0.2");
+  h.setConnectTimeout(12000);h.setReadTimeout(15000);h.setRequestProperty("User-Agent","clash.meta/Flow-1.0.3");
   try(InputStream in=h.getInputStream()){
    return stage(c,in,address);
   }finally{h.disconnect();}
@@ -226,7 +226,7 @@ final class Profile {
   File home=new File(dir(c),"engine");
   if(!home.isDirectory()&&!home.mkdirs())throw new IOException();
   Policy.installGeo(c,home);
-  if(core==null){core=new Bridge();core.nativeInit(home.getPath(),"1.0.2",android.os.Build.VERSION.SDK_INT);}
+  if(core==null){core=new Bridge();core.nativeInit(home.getPath(),"1.0.3",android.os.Build.VERSION.SDK_INT);}
   core.nativeNotifyDnsChanged(systemDns(c,c.getSystemService(ConnectivityManager.class).getActiveNetwork()));
   JSONArray nodes=profile.getJSONArray("nodes");
   JSONObject node=nodes.getJSONObject(s.optInt("node",0));

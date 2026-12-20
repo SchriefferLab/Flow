@@ -53,6 +53,11 @@ public class NetworkProbe extends android.app.Activity {
   Sharing sharing=new Sharing();
   try(ServerSocket target=new ServerSocket(0,2,InetAddress.getByName("127.0.0.1"))){
    InetAddress local=InetAddress.getByName("192.168.42.129");
+   InetAddress low=InetAddress.getByName("192.168.42.69"),high=InetAddress.getByName("192.168.42.207");
+   if(!Sharing.usbPeer(low,high,24)||!Sharing.usbPeer(high,low,24)
+     ||Sharing.usbPeer(low,high,25)||Sharing.usbPeer(high,low,25)
+     ||Sharing.usbPeer(low,InetAddress.getByName("192.168.42.255"),24)
+     ||Sharing.usbPeer(low,InetAddress.getByName("192.168.42.0"),24))throw new AssertionError("IPv4 unsigned octets");
    if(!Sharing.usbPeer(local,InetAddress.getByName("192.168.42.130"),24)
      ||Sharing.usbPeer(local,local,24)||Sharing.usbPeer(local,InetAddress.getByName("192.168.43.130"),24)
      ||Sharing.usbPeer(local,InetAddress.getByName("192.168.42.128"),30)

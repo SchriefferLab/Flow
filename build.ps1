@@ -39,7 +39,7 @@ python -c "import sys,zipfile; a=zipfile.ZipFile(sys.argv[1]); z=zipfile.ZipFile
 $signer="$bt/lib/apksigner.jar"
 if($Release){
  $keys=Join-Path $env:LOCALAPPDATA 'Flow/Signing'
- $out='build/Flow-1.0.2-arm64-release.apk'
+ $out='build/Flow-1.0.3-arm64-release.apk'
  $secret=Get-Content -LiteralPath "$keys/release.dpapi" -Raw | ConvertTo-SecureString
  try{
   $env:FLOW_SIGN_PASS=[System.Net.NetworkCredential]::new('', $secret).Password
@@ -52,7 +52,7 @@ if($Release){
  if (!(Test-Path flow.keystore)) {
   & "$bin/keytool.exe" -genkeypair -keystore flow.keystore -alias trial -storepass android -keypass android -dname CN=LocalTrial -keyalg RSA -validity 3650
  }
- $out='build/Flow-1.0.2-arm64.apk'
+ $out='build/Flow-1.0.3-arm64.apk'
  if($NetworkProbe){$out='build/NetworkProbe.apk'}
  if($Probe){$out='build/Probe.apk'}
  if($UiProbe){$out='build/UiProbe.apk'}
