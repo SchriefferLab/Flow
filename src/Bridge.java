@@ -6,6 +6,7 @@ public class Bridge {
  public native void nativeReset();
  public native void nativeHealthCheck(CompletableDeferred callback,String group);
  public native String nativeQueryGroup(String group,String sort);
+ public native void nativeNotifyInstalledAppChanged(String apps);
  public native void nativeNotifyDnsChanged(String servers);
  public native long nativeQueryTrafficTotal();
  public native long nativeQueryTrafficNow();

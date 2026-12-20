@@ -318,7 +318,10 @@ let s={node:0,global:false,dark:false},screen='',started=0,busy=false,testing=fa
 const design={radius:23,waves:true}
 
 const valid=d=>typeof d==='string'&&d.length<=120&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d)
-Object.assign(s,{doh:false,v6:false,auto:false,failover:false,multi:false,entry:-1,keepSharing:false,split:false,exclude:false,selected:[],hot:false,usb:false,fallback:true,domains:[]},JSON.parse(api.state()))
+const stacks={mips:'MIPS',system:'System',mixed:'Mixed',gvisor:'gVisor'}
+let ruleCounts=[0,0]
+function policyStatus(){return !s.usePolicy?'已关闭':s.global||s.multi?'暂停分流':ruleCounts[outlet()<linkCount?0:1]+' 条'}
+Object.assign(s,{stack:'mips',usePolicy:true,followGroups:false,doh:false,v6:false,auto:false,failover:false,multi:false,entry:-1,keepSharing:false,split:false,exclude:false,selected:[],hot:false,usb:false,fallback:true,domains:[]},JSON.parse(api.state()))
 if(api.night)s.dark=api.night()
 let importParent='',previewData=null,active=-1,report='等待连接',speed='',phaseLabel='未连接',totals=[0,0,0,0]
 const size=b=>b>=1048576?(b/1048576).toFixed(2)+' MB':(b/1024).toFixed(1)+' KB'
@@ -360,6 +363,7 @@ window.applyInset=px=>root.style.setProperty('--status',px/devicePixelRatio+'px'
 window.refreshFlow=()=>{
  const list=JSON.parse(api.nodes())
  linkCount=api.links?.()??list.length
+ ruleCounts=[true,false].map(link=>api.ruleCount?.(link)||0)
  nodes=list.length?list.map((name,i)=>[String(i+1),esc(name)]):[['','添加订阅']]
  if(list.length&&!nodes[s.node])s.node=0
  if(list.length&&s.multi&&(!nodes[s.entry]||s.entry===s.node)){s.multi=false;s.entry=-1;save()}
@@ -439,7 +443,7 @@ let content='',title='',done='完成'
 if(screen==='review'){
  title='确认更新';done='取消'
  const d=previewData
- content=heading('更新概览')+block(summary('导入方式',d.local?'本地文件':'链接订阅')+summary('新列表',d.total+' 个节点')+summary('按名称比较','新增 '+d.added+' · 移除 '+d.removed))+
+ content=heading('更新概览')+block(summary('导入方式',d.local?'本地文件':'链接订阅')+summary('新列表',d.total+' 个节点')+summary('订阅规则',(d.policyCount||0)+' 条')+summary('按名称比较','新增 '+d.added+' · 移除 '+d.removed))+
  (d.changed?hint('订阅链接已变化'):'')+(d.lost?hint('原节点已移除，将选择首项'):'')+(s.multi?hint('需重新选择双跳入口'):'')+
  '<button class="cta" data-a="accept">确认应用</button>'
 }else if(screen==='line'){
@@ -448,8 +452,11 @@ if(screen==='review'){
 
  heading('代理链路')+block(toggle('multi','双跳代理',s.multi,nodes.length<2)+(s.multi?action('entry','入口　'+(nodes[s.entry]?.[1]||'选择节点'))+summary('出口',nodes[outlet()]?.[1]||'未选择'):''))+
 
- heading('网络协议')+block(toggle('doh','加密 DNS 走代理',s.doh)+toggle('v6','代理 IPv6',s.v6))
+ heading('网络协议')+block('<button class="row" data-a="stack"><span class="grow">协议栈</span><small>'+stacks[s.stack]+'</small>'+chevron+'</button>'+toggle('doh','加密 DNS 走代理',s.doh)+toggle('v6','代理 IPv6',s.v6))
 
+}else if(screen==='stack'){
+ title='网络协议栈';done='返回'
+ content=heading('转发方式')+block(Object.entries(stacks).map(([id,name])=>'<button class="row" data-a="stack_'+id+'" aria-pressed="'+(s.stack===id)+'"><span class="grow">'+name+'</span><small>'+(s.stack===id?'已选':'')+'</small></button>').join(''))
 }else if(screen==='entry'){
  title='选择入口';done='取消'
  content=nodes.length<2?hint('请先导入至少两个节点。'):nodeGroup('链接订阅',0,linkCount,true)+nodeGroup('本地文件',linkCount,nodes.length,true)
@@ -458,7 +465,7 @@ if(screen==='review'){
  const scope=!s.split?'全部应用（Flow 除外）':(s.exclude?'排除 ':'仅限 ')+count()+' 个应用'
  content=heading('本次流量')+block(summary('本次下载',size(totals[1]))+summary('本次上传',size(totals[0]))+summary('实时速度','↓ '+size(totals[3])+'/s　↑ '+size(totals[2])+'/s'))+
 
- heading('分流预览')+block(summary('应用范围',scope)+summary('默认处理',s.global?'全局代理':s.fallback?'未匹配走代理':'未匹配直连')+summary('域名规则',s.global?'暂停':s.domains.length+' 条')+summary('DNS',s.doh?'加密 · 经代理':s.v6?'加密 · 直连':'内核默认')+summary('地址族',s.v6?'双栈 · 未验证':'仅 IPv4'))+
+ heading('分流预览')+block(summary('应用范围',scope)+summary('默认处理',s.global?'全局代理':s.fallback?'未匹配走代理':'未匹配直连')+summary('域名规则',s.global?'暂停':s.domains.length+' 条')+summary('订阅规则',policyStatus())+summary('协议栈',stacks[s.stack])+summary('DNS',s.doh?'加密 · 经代理':s.usePolicy?'按配置解析':s.v6?'加密 · 直连':'内核默认')+summary('地址族',s.v6?'双栈 · 未验证':'仅 IPv4'))+
  heading('网络状态')+block(summary('连接状态',phaseLabel)+summary('最近验证',report)+summary('共享网卡',[addresses.hot?'热点':'',addresses.usb?'USB':''].filter(Boolean).join(' + ')||'未监听')+action('diagnose',started?'重新诊断':'测试当前节点')+action('copy','复制脱敏诊断'))+
  heading('线路测速')+block(action('speed','完整测速 · 下载约 5 MB')+(speed?summary('链路结果',speed):''))
 
@@ -468,6 +475,7 @@ let total=Math.ceil(s.domains.length/4)
 page=Math.max(0,Math.min(total-1,page))
 content=(s.global?heading('当前模式')+block('<button class="row link" data-a="resume">切回规则模式</button>'):'')+
 
+heading('订阅分流')+block(toggle('usePolicy','使用订阅配置',s.usePolicy)+toggle('followGroups','沿用策略组默认选择',s.followGroups,!s.usePolicy)+summary('订阅规则',policyStatus()))+
 heading('域名规则')+block(s.domains.slice(page*4,page*4+4).map(([d,b],i)=>`<button class="row" data-a="edit${page*4+i}"><span class="grow">${d}</span><small>${b?'代理':'直连'}</small>${chevron}</button>`).join('')+'<button class="row link" data-a="new">'+icon('plus')+'添加域名规则</button>')+
 (total>1?`<div class="page"><button class="link" data-a="prev" ${page?'':'disabled'}>上一页</button><small>${page+1} / ${total}</small><button class="link" data-a="next" ${page+1===total?'disabled':''}>下一页</button></div>`:'')+
 '<div class="label">未匹配的流量</div>'+block(segment('直连','代理',s.fallback,'defaultD','defaultP'))
@@ -532,7 +540,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 panel.innerHTML='<div class="veil"></div><section class="sheet" role="dialog" aria-modal="true"></section>'
 panel.hidden=true
 const shade=panel.firstElementChild,tray=panel.lastElementChild
-const depth={settings:1,nodes:1,policy:2,apps:2,share:2,import:2,editor:3,line:2,tools:2,entry:3,review:3}
+const depth={settings:1,nodes:1,policy:2,apps:2,share:2,import:2,editor:3,line:2,tools:2,entry:3,stack:3,review:3}
 const ease='cubic-bezier(.2,.79,.23,1)'
 let bodyPage=null,markup='',revision=0,lastTrigger=''
 function glide(el,key,to,ms,curve=ease){
@@ -737,6 +745,15 @@ function changeTheme(dark){
  api.appearance?.(dark)
 }
 const guide={
+stack:'选择手机 VPN 处理网络数据的方式。切换会重建连接，遇到卡顿时可以在同一节点下对比。',
+stack_mips:'默认使用 MIPS。首次升级建议保留此项，先比较常用网站和下载速度。',
+stack_system:'使用系统网络栈处理连接，实际表现取决于设备系统。',
+stack_mixed:'混合使用系统栈和用户空间协议栈。个别应用连接异常时可以尝试。',
+stack_gvisor:'使用旧版 Flow 的 gVisor 协议栈。适合对比升级前后的连接表现。',
+usePolicy:'按当前节点的导入来源加载订阅配置。自定义域名优先，全局和双跳暂停订阅分流。旧版用户请先更新订阅或重新导入文件。',
+followGroups:'开启后按订阅策略组默认顺序选线，实际出口可能与首页不同。关闭时优先使用手选节点，直连和拒绝优先的策略组保留原顺序。',
+'订阅规则':'当前来源的分流规则数量。订阅规则在自定义域名之后匹配，更新订阅时随之替换。',
+'协议栈':'当前使用的网络转发方式，可以在线路与保护中切换。',
 author:'点按头像或这一行，在 GitHub 应用或浏览器中打开 SchriefferLab 的个人主页，查看作者的公开项目。',
 site:'通过当前代理访问 Cloudflare，失败时再尝试 Google 的连通性检测地址。至少一个 HTTPS 请求成功才显示可用。',
 settings:'在这里管理线路、应用、订阅、网络共享和外观。长按任一选项可查看用途，松手不会改变设置。',
@@ -785,7 +802,7 @@ new:'填写域名并选择直连或代理。规则也适用于子域名，无需
 edit:'修改该域名或处理方式，也可以在编辑页删除。多个规则匹配时优先使用更具体的域名。',
 direct:'匹配这个域名和子域名的请求使用本地网络，目标可看到直连出口地址。',
 proxy:'匹配这个域名和子域名的请求走当前代理节点。双跳开启时会经过入口和出口。',
-defaultD:'没有匹配任何域名规则时直接访问。只有明确指定代理的域名会走节点。',
+defaultD:'没有匹配任何域名规则时直接访问。订阅中明确匹配的规则仍然生效。',
 defaultP:'未匹配域名统一交给代理。只有明确指定直连的域名会使用原网络。',
 commit:'保存域名和处理方式。相同域名不能重复添加，全局模式下保存的规则暂不生效。',
 remove:'从本地删除这条域名规则。之后该域名将匹配其他适用规则或使用默认处理方式。',
@@ -854,7 +871,7 @@ function explain(el){
  if(el.querySelector('input')){const field=el.querySelector('input');key=field.id==='url'?'add':'new';title=field.placeholder}
  if(!key&&/^(链接订阅|本地文件) · /.test(title))key='nodes'
  if(!key&&title.startsWith('应用列表'))key='app'
- if(!key)key=({'关于作者':'author','连接设置':'nodes','功能设置':'settings','订阅':'import','偏好设置':'dark','线路选择':'auto','代理链路':'multi','网络协议':'doh','本次流量':'tools','分流预览':'policy','网络状态':'diagnose','线路测速':'speed','处理方式':'proxy','代理范围':'split','名单模式':'include','共享方式':'share','共享偏好':'keepSharing','代理信息':'协议','本地文件':'file','更新概览':'accept','实时速度':'down','最近验证':'diagnose','连接状态':'diagnose','DNS':'doh','链路结果':'speed','出口':'nodes','导入方式':'import','新列表':'accept','当前模式':'resume','模式':'rules','双跳入口':'multi','当前出口':'multi','未匹配的流量':'policy','订阅链接':'add','匹配域名':'new'})[title]||title
+ if(!key)key=({'关于作者':'author','连接设置':'nodes','功能设置':'settings','订阅':'import','偏好设置':'dark','线路选择':'auto','代理链路':'multi','订阅分流':'usePolicy','转发方式':'stack','网络协议':'doh','本次流量':'tools','分流预览':'policy','网络状态':'diagnose','线路测速':'speed','处理方式':'proxy','代理范围':'split','名单模式':'include','共享方式':'share','共享偏好':'keepSharing','代理信息':'协议','本地文件':'file','更新概览':'accept','实时速度':'down','最近验证':'diagnose','连接状态':'diagnose','DNS':'doh','链路结果':'speed','出口':'nodes','导入方式':'import','新列表':'accept','当前模式':'resume','模式':'rules','双跳入口':'multi','当前出口':'multi','未匹配的流量':'policy','订阅链接':'add','匹配域名':'new'})[title]||title
  const text=guide[key]
  if(typeof text!=='string')return
  assist.querySelector('h3').textContent=title
@@ -925,7 +942,7 @@ if(id!==requestId)return
 if(a==='power'||a==='connect'){if(a==='power'||!busy)togglePower();return}
 else if(a==='close'){
  if(screen==='review')api.applyUpdate(false)
- screen=screen==='review'?'import':screen==='entry'?'line':screen==='import'?importParent:['policy','apps','share','line','tools'].includes(screen)?'settings':screen==='editor'?'policy':''
+ screen=screen==='review'?'import':['entry','stack'].includes(screen)?'line':screen==='import'?importParent:['policy','apps','share','line','tools'].includes(screen)?'settings':screen==='editor'?'policy':''
 }
 else if(a==='accept'){if(downloading)return;downloading=true;api.applyUpdate(true);return}
 else if(['rotate','speed','diagnose'].includes(a)){api.tool?.(a);return}
@@ -934,7 +951,8 @@ else if(a==='multi'&&!s.multi){
  if(nodes.length>=2){screen='entry';render()}
  return
 }
-else if(['doh','v6','auto','failover','multi'].includes(a)){
+else if(a.startsWith('stack_')){s.stack=a.slice(6);screen='line'}
+else if(['usePolicy','followGroups','doh','v6','auto','failover','multi'].includes(a)){
  s[a]=!s[a]
  if(a==='multi')s.entry=-1
 }
@@ -985,7 +1003,7 @@ else if(a.startsWith('pick')){s.node=Number(a.slice(4));screen=''}
 else if(a==='global'||a==='rules')s.global=a==='global'
 else screen=a
 
-render();save(a.startsWith('via')||['multi','doh','v6','rules','global','resume','commit','remove','defaultP','defaultD'].includes(a)||(a==='close'&&screen==='settings'))
+render();save(a.startsWith('via')||a.startsWith('stack_')||['usePolicy','followGroups','multi','doh','v6','rules','global','resume','commit','remove','defaultP','defaultD'].includes(a)||(a==='close'&&screen==='settings'))
 if(a.startsWith('pick')&&started){
  siteStatus('检测中…')
  api.tool?.('pick')

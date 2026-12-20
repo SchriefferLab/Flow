@@ -34,12 +34,12 @@ if($UiProbe){$files+='tests/UiProbe.java'}
 & "$bin/javac.exe" -encoding UTF-8 --release 8 -classpath "$jar;build/yaml.jar" -d "$dir/classes" $files
 & "$bin/jar.exe" cf "$dir/code.jar" -C "$dir/classes" .
 & "$bin/java.exe" -cp "$bt/lib/d8.jar" com.android.tools.r8.D8 --min-api 28 --lib $jar --output "$dir/dex" "$dir/code.jar" build/yaml.jar
-python -c "import sys,zipfile; a=zipfile.ZipFile(sys.argv[1]); z=zipfile.ZipFile(sys.argv[3],'w'); [z.writestr(i.filename,a.read(i),compress_type=i.compress_type) for i in a.infolist()];z.write(sys.argv[2],'classes.dex');[z.writestr(n,c.read(n),compress_type=zipfile.ZIP_DEFLATED) for c in [zipfile.ZipFile('build/core.apk')] for n in ['lib/arm64-v8a/libbridge.so','lib/arm64-v8a/libclash.so']];z.close()" "$dir/app.apk" "$dir/dex/classes.dex" "$dir/packed.apk"
+python -c "import sys,zipfile; a=zipfile.ZipFile(sys.argv[1]); z=zipfile.ZipFile(sys.argv[3],'w'); [z.writestr(i.filename,a.read(i),compress_type=i.compress_type) for i in a.infolist()];z.write(sys.argv[2],'classes.dex');[z.writestr(n,c.read(n),compress_type=zipfile.ZIP_DEFLATED) for c in [zipfile.ZipFile('build/core.apk')] for n in ['lib/arm64-v8a/libbridge.so','lib/arm64-v8a/libclash.so','assets/geoip.metadb','assets/geosite.dat','assets/ASN.mmdb']];z.close()" "$dir/app.apk" "$dir/dex/classes.dex" "$dir/packed.apk"
 & "$bt/zipalign.exe" -f -p 4 "$dir/packed.apk" "$dir/aligned.apk"
 $signer="$bt/lib/apksigner.jar"
 if($Release){
  $keys=Join-Path $env:LOCALAPPDATA 'Flow/Signing'
- $out='build/Flow-0.9.3-arm64-release.apk'
+ $out='build/Flow-1.0.0-arm64-release.apk'
  $secret=Get-Content -LiteralPath "$keys/release.dpapi" -Raw | ConvertTo-SecureString
  try{
   $env:FLOW_SIGN_PASS=[System.Net.NetworkCredential]::new('', $secret).Password
@@ -52,7 +52,7 @@ if($Release){
  if (!(Test-Path flow.keystore)) {
   & "$bin/keytool.exe" -genkeypair -keystore flow.keystore -alias trial -storepass android -keypass android -dname CN=LocalTrial -keyalg RSA -validity 3650
  }
- $out='build/Flow-0.9.3-arm64.apk'
+ $out='build/Flow-1.0.0-arm64.apk'
  if($NetworkProbe){$out='build/NetworkProbe.apk'}
  if($Probe){$out='build/Probe.apk'}
  if($UiProbe){$out='build/UiProbe.apk'}

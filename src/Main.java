@@ -25,7 +25,7 @@ public class Main extends Activity {
  boolean ready,waiting;
  boolean nodesReady,revealed,animating;
  volatile boolean onlineSource;
- volatile int linkCount;
+ volatile int linkCount,linkRules,fileRules;
  FrameLayout frame;
  ImageView logo;
  Runnable dismissSplash;
@@ -119,11 +119,16 @@ public class Main extends Activity {
   for(int i=0;i<nodes.length();i++)out.put(nodes.getJSONObject(i).getString("name"));
   onlineSource=!Profile.read(this).optString("url").isEmpty();
   linkCount=Profile.linkCount(Profile.read(this));
+  linkRules=Policy.count(Profile.read(this).optJSONObject("linkPolicy"));
+  fileRules=Policy.count(Profile.read(this).optJSONObject("filePolicy"));
   names=out.toString();
  }
  public void onCreate(Bundle state){
   super.onCreate(state);
-  Profile.work.execute(()->new File(getFilesDir(),"config.yaml").delete());
+  Profile.work.execute(()->{
+   new File(getFilesDir(),"config.yaml").delete();
+   new File(getFilesDir(),"engine/config.yaml").delete();
+  });
   prefs=getSharedPreferences("flow",0);
   frame=new FrameLayout(this);setContentView(frame);
   frame.setOnApplyWindowInsetsListener((view,insets)->{
@@ -300,6 +305,7 @@ public class Main extends Activity {
    });
   }
   @JavascriptInterface public boolean online(){return onlineSource;}
+  @JavascriptInterface public int ruleCount(boolean link){return link?linkRules:fileRules;}
   @JavascriptInterface public int links(){return linkCount;}
   @JavascriptInterface public void deleteNodes(String indices,int selected){
    Profile.work.execute(()->{

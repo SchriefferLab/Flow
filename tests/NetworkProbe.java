@@ -27,6 +27,27 @@ public class NetworkProbe extends android.app.Activity {
    pipe(target,local);
   }catch(Exception e){Log.w("FlowNet","relay "+e.getClass().getSimpleName());}
  }
+ // Exercise a synthetic TUN without registering an Android VPN or changing routes.
+ static void testTun(String stack)throws Exception{
+  android.os.ParcelFileDescriptor[] pair=android.os.ParcelFileDescriptor.createSocketPair();
+  try(android.os.ParcelFileDescriptor peer=pair[1]){
+   Profile.core.nativeStartTun(pair[0].detachFd(),stack,"172.19.0.1/30","172.19.0.2","0.0.0.0",
+    new com.github.kr328.clash.core.bridge.TunInterface(){
+     public int querySocketUid(int proto,String src,String dst){return -1;}
+     public void markSocket(int fd){}
+    });
+   try{
+    byte[] query=android.util.Base64.decode("RQAAOAABAABAESKLrBMAAawTAAKx3QA1ACQAABI0AQAAAQAAAAAAAAVzcGVlZAR0ZXN0AAABAAE=",0),response=new byte[2048];
+    android.system.Os.write(peer.getFileDescriptor(),query,0,query.length);
+    android.system.StructPollfd poll=new android.system.StructPollfd();
+    poll.fd=peer.getFileDescriptor();poll.events=(short)android.system.OsConstants.POLLIN;
+    if(android.system.Os.poll(new android.system.StructPollfd[]{poll},2500)<=0)throw new AssertionError(stack+" timeout");
+    int n=android.system.Os.read(poll.fd,response,0,response.length);
+    if(n<=query.length||response[28]!=18||response[29]!=52||response[35]!=1)throw new AssertionError(stack+" DNS "+n);
+    Log.i("FlowNet",stack+" synthetic TUN DNS passed");
+   }finally{Profile.core.nativeStopTun();}
+  }
+ }
  public void onCreate(android.os.Bundle b){
   super.onCreate(b);
   Profile.work.execute(()->{
@@ -34,6 +55,9 @@ public class NetworkProbe extends android.app.Activity {
     listener.setSoTimeout(10000);
     int port=Check.port();
     JSONObject p=Profile.parse("proxies:\n - {name: Test, type: http, server: 127.0.0.1, port: "+listener.getLocalPort()+"}");
+    Profile.load(this,p,new JSONObject().put("doh",true),new JSONObject());
+    for(String stack:Policy.STACKS)testTun(stack);
+    Profile.core.nativeReset();
     Profile.load(this,p,new JSONObject().put("probePort",port).put("fallback",false),new JSONObject());
     Check.workers.execute(()->forward(listener,"speed.cloudflare.com"));
     Log.i("FlowNet","HTTPS: "+Check.request(port,false));

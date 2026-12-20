@@ -67,12 +67,13 @@ final class Profile {
  static JSONObject parse(String raw)throws Exception{
   LoaderOptions opts=new LoaderOptions();opts.setMaxAliasesForCollections(24);opts.setNestingDepthLimit(32);
   Object doc=new Yaml(new SafeConstructor(opts)).load(raw);
-  List list=(List)((Map)doc).get("proxies");
+  if(!(doc instanceof Map))throw new IOException();
+  List list=Policy.expand((Map)doc);
   JSONArray nodes=new JSONArray();Set<String> seen=new HashSet<>();
   for(Object item:list){
    JSONObject n=new JSONObject((Map)item);
    String name=n.getString("name");
-   if(name.isEmpty()||name.length()>180||!seen.add(name)||n.optString("server").isEmpty()||n.optInt("port")<1||n.optInt("port")>65535||!n.has("type"))throw new IOException();
+   if(Policy.reserved(name)||name.isEmpty()||name.length()>180||!seen.add(name)||n.optString("server").isEmpty()||n.optInt("port")<1||n.optInt("port")>65535||!n.has("type"))throw new IOException();
    if(Arrays.asList("direct","reject","pass","dns","compatible").contains(n.getString("type").toLowerCase(Locale.ROOT)))throw new IOException();
    for(String forbidden:new String[]{"dialer-proxy","interface-name","routing-mark","certificate","private-key-file","ca","ca-str"})n.remove(forbidden);
    nodes.put(n);
@@ -81,7 +82,7 @@ final class Profile {
   JSONObject parsed=new JSONObject().put("nodes",nodes);
   Object dns=((Map)doc).get("dns");
   if(dns instanceof Map){
-   // Only accept public resolvers from known providers, never arbitrary listener or controller settings.
+   // Retain a restricted resolver list for Flow modes that bypass subscription DNS.
    Object listDns=((Map)dns).get("proxy-server-nameserver");
    JSONArray servers=new JSONArray();
    if(listDns instanceof List)for(Object item:(List)listDns){
@@ -91,14 +92,14 @@ final class Profile {
    }
    if(servers.length()>0)parsed.put("nodeDns",servers);
   }
-  return parsed;
+  return parsed.put("policy",Policy.parse((Map)doc));
  }
  static JSONObject download(Context c,String address)throws Exception{
   if(address.isEmpty())address=read(c).getString("url");
   URL url=new URL(address);
   if(!url.getProtocol().equals("https"))throw new IOException();
   HttpURLConnection h=(HttpURLConnection)url.openConnection();
-  h.setConnectTimeout(12000);h.setReadTimeout(15000);h.setRequestProperty("User-Agent","clash.meta/Flow-0.4");
+  h.setConnectTimeout(12000);h.setReadTimeout(15000);h.setRequestProperty("User-Agent","clash.meta/Flow-1.0.0");
   try(InputStream in=h.getInputStream()){
    return stage(c,in,address);
   }finally{h.disconnect();}
@@ -141,9 +142,11 @@ final class Profile {
   for(int i=0;i<fresh.length();i++)after.add(fresh.getJSONObject(i).getString("name"));
   int count=before.size();before.retainAll(after);
   staged=new JSONObject().put("nodes",merged).put("links",local?split:fresh.length()).put("url",local?old.optString("url"):address);
+  staged.put("linkPolicy",local?old.optJSONObject("linkPolicy"):incoming.optJSONObject("policy"));
+  staged.put("filePolicy",local?incoming.optJSONObject("policy"):old.optJSONObject("filePolicy"));
   staged.put("linkDns",local?old.optJSONArray("linkDns"):incoming.optJSONArray("nodeDns"));
   staged.put("fileDns",local?incoming.optJSONArray("nodeDns"):old.optJSONArray("fileDns"));
-  return new JSONObject().put("local",local).put("added",after.size()-before.size()).put("removed",count-before.size())
+  return new JSONObject().put("policyCount",Policy.count(incoming.optJSONObject("policy"))).put("local",local).put("added",after.size()-before.size()).put("removed",count-before.size())
    .put("total",fresh.length()).put("lost",lost).put("changed",!local&&split>0&&!address.equals(old.optString("url")));
  }
  static int commit(Context c)throws Exception{
@@ -165,11 +168,13 @@ final class Profile {
   JSONArray nodes=old.getJSONArray("nodes"),remaining=new JSONArray();
   int split=linkCount(old),links=0,next=0;
   if(indices.length()==0||indices.length()>nodes.length()||selected<0||selected>=nodes.length())throw new IOException();
+  Set<String> deletedLinks=new HashSet<>(),deletedFiles=new HashSet<>();
   BitSet removed=new BitSet(nodes.length());
   for(int i=0;i<indices.length();i++){
    int index=indices.getInt(i);
    if(index<0||index>=nodes.length()||removed.get(index))throw new IOException();
    removed.set(index);
+   (index<split?deletedLinks:deletedFiles).add(nodes.getJSONObject(index).getString("name"));
   }
   SharedPreferences prefs=c.getSharedPreferences("flow",0);
   JSONObject state=new JSONObject(prefs.getString("ui","{}"));
@@ -186,6 +191,8 @@ final class Profile {
   if(newEntry<0||newEntry==next)state.put("multi",false).put("entry",-1);
   else state.put("entry",newEntry);
   persist(c,new JSONObject().put("nodes",remaining).put("links",links)
+    .put("linkPolicy",links==0?null:Policy.prune(old.optJSONObject("linkPolicy"),deletedLinks))
+    .put("filePolicy",links==remaining.length()?null:Policy.prune(old.optJSONObject("filePolicy"),deletedFiles))
     .put("linkDns",links==0?null:old.optJSONArray("linkDns"))
     .put("fileDns",links==remaining.length()?null:old.optJSONArray("fileDns"))
     .put("url",links==0?"":old.optString("url")));
@@ -216,14 +223,16 @@ final class Profile {
   return String.join(",",dns);
  }
  static synchronized void load(Context c,JSONObject profile,JSONObject s,JSONObject shares)throws Exception{
-  File home=dir(c);
-  if(core==null){core=new Bridge();core.nativeInit(home.getPath(),"0.4",android.os.Build.VERSION.SDK_INT);}
+  File home=new File(dir(c),"engine");
+  if(!home.isDirectory()&&!home.mkdirs())throw new IOException();
+  Policy.installGeo(c,home);
+  if(core==null){core=new Bridge();core.nativeInit(home.getPath(),"1.0.0",android.os.Build.VERSION.SDK_INT);}
   core.nativeNotifyDnsChanged(systemDns(c,c.getSystemService(ConnectivityManager.class).getActiveNetwork()));
   JSONArray nodes=profile.getJSONArray("nodes");
   JSONObject node=nodes.getJSONObject(s.optInt("node",0));
   JSONObject exit=new JSONObject(node.toString()).put("name","FlowNode");
   JSONArray proxies=new JSONArray().put(exit);
-  if(s.optBoolean("validateAll"))for(int i=1;i<nodes.length();i++)proxies.put(new JSONObject(nodes.getJSONObject(i).toString()).put("name","Check"+i));
+
   if(s.optBoolean("multi")){
    int entry=s.getInt("entry");
    if(entry==s.getInt("node"))throw new IOException();
@@ -276,8 +285,20 @@ final class Profile {
    ordered.sort((a,b)->b.optString(0).length()-a.optString(0).length());
    for(JSONArray r:ordered)rules.put("DOMAIN-SUFFIX,"+r.getString(0)+","+(r.getBoolean(1)?"FlowNode":"DIRECT"));
   }
+  Policy.apply(profile,s,config,rules);
   rules.put("MATCH,"+(s.optBoolean("global")||s.optBoolean("fallback",true)?"FlowNode":"DIRECT"));
   config.put("rules",rules);
+  if(rules.toString().contains("PROCESS-")||config.optString("sub-rules").contains("PROCESS-")||config.has("rule-providers")){
+   Map<Integer,String> apps=new LinkedHashMap<>();
+   for(android.content.pm.PackageInfo pkg:c.getPackageManager().getInstalledPackages(0)){
+    if(pkg.applicationInfo==null)continue;
+    int uid=pkg.applicationInfo.uid;
+    apps.put(uid,apps.containsKey(uid)&&pkg.sharedUserId!=null?pkg.sharedUserId:pkg.packageName);
+   }
+   StringJoiner mapping=new StringJoiner(",");
+   for(Map.Entry<Integer,String> app:apps.entrySet())mapping.add(app.getKey()+":"+app.getValue());
+   core.nativeNotifyInstalledAppChanged(mapping.toString());
+  }
   JSONArray listeners=new JSONArray();
   if(s.has("probePort"))listeners.put(new JSONObject().put("name","flowCheck").put("type","http")
     .put("listen","127.0.0.1").put("port",s.getInt("probePort"))

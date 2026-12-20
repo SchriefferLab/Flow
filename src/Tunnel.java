@@ -70,8 +70,34 @@ public final class Tunnel extends VpnService implements TunInterface {
  private boolean live;
  private String filter="";
  private final Handler handler=new Handler(Looper.getMainLooper());
+ final ConnectivityManager.NetworkCallback networkEvents=new ConnectivityManager.NetworkCallback(){
+  private void refresh(){
+   if(since==0||pending)return;
+   handler.removeCallbacks(watch);
+   handler.postDelayed(watch,120);
+  }
+  public void onAvailable(Network n){refresh();}
+  public void onLost(Network n){refresh();}
+  public void onLinkPropertiesChanged(Network n,LinkProperties lp){refresh();}
+ };
+ public void onCreate(){
+  super.onCreate();
+  try{getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(networkEvents,handler);}
+  catch(RuntimeException ignored){} // The periodic check remains active.
+ }
  public void markSocket(int fd){protect(fd);}
- public int querySocketUid(int proto,String src,String dst){return -1;}
+ static InetSocketAddress endpoint(String address)throws Exception{
+  int colon=address.lastIndexOf(':');
+  String ip=address.substring(0,colon);
+  if(ip.startsWith("["))ip=ip.substring(1,ip.length()-1);
+  return new InetSocketAddress(android.net.InetAddresses.parseNumericAddress(ip),Integer.parseInt(address.substring(colon+1)));
+ }
+ public int querySocketUid(int proto,String src,String dst){
+  if(Build.VERSION.SDK_INT>=29)try{
+   return getSystemService(ConnectivityManager.class).getConnectionOwnerUid(proto,endpoint(src),endpoint(dst));
+  }catch(Exception ignored){}
+  return -1;
+ }
  static JSONObject addresses(Context c,JSONObject s)throws Exception{
   JSONObject out=new JSONObject();
   ConnectivityManager cm=c.getSystemService(ConnectivityManager.class);
@@ -124,8 +150,10 @@ public final class Tunnel extends VpnService implements TunInterface {
     boolean split=s.optBoolean("split"),exclude=s.optBoolean("exclude");
     JSONArray selected=s.optJSONArray("selected");
     boolean v6=s.optBoolean("v6");
-    String wanted=(split?exclude+String.valueOf(selected):"all")+v6;
+    String stack=Policy.stack(s);
+    String wanted=(split?exclude+String.valueOf(selected):"all")+v6+stack;
     Builder b=new Builder().setSession("Flow").setMtu(9000).addAddress("172.19.0.1",30).addDnsServer("172.19.0.2").addRoute("0.0.0.0",0);
+    if(Build.VERSION.SDK_INT>=29)b.setMetered(false);
     if(v6)b.addAddress("fdfe:dcba:9876::1",126).addRoute("::",0).addDnsServer("fdfe:dcba:9876::2");
     if(split&&!exclude){
      if(selected==null||selected.length()==0)throw new IllegalArgumentException();
@@ -137,7 +165,7 @@ public final class Tunnel extends VpnService implements TunInterface {
     Profile.load(this,Profile.read(this),s,ips);
     if(!live||!wanted.equals(filter)){
      ParcelFileDescriptor fd=b.establish();if(fd==null)throw new Exception();
-     Profile.core.nativeStartTun(fd.detachFd(),"gvisor","172.19.0.1/30"+(v6?",fdfe:dcba:9876::1/126":""),"172.19.0.2"+(v6?",fdfe:dcba:9876::2":""),"0.0.0.0"+(v6?",::":""),this);
+     Profile.core.nativeStartTun(fd.detachFd(),stack,"172.19.0.1/30"+(v6?",fdfe:dcba:9876::1/126":""),"172.19.0.2"+(v6?",fdfe:dcba:9876::2":""),"0.0.0.0"+(v6?",::":""),this);
      live=true;filter=wanted;
     }
     current=this;active=index;nextCheck=0;detail="正在验证代理链路";
@@ -177,5 +205,8 @@ public final class Tunnel extends VpnService implements TunInterface {
  }
  void shutdown(int id){epoch++;stopSharing();pending=true;Profile.work.execute(()->{closeCore();if(id==0)stopSelf();else stopSelf(id);});}
  public void onRevoke(){shutdown(0);}
- public void onDestroy(){epoch++;stopSharing();handler.removeCallbacks(watch);super.onDestroy();}
+ public void onDestroy(){
+  try{getSystemService(ConnectivityManager.class).unregisterNetworkCallback(networkEvents);}
+  catch(RuntimeException ignored){}
+  epoch++;stopSharing();handler.removeCallbacks(watch);super.onDestroy();}
 }

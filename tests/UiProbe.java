@@ -46,6 +46,32 @@ public class UiProbe extends Main {
     catch(IOException expected){}
     Profile.data=null;
     Log.i("FlowUI","saved after rejection="+Profile.read(this).getJSONArray("nodes").length());
+    String nativeYaml=yaml+"\nproxy-groups:\n - {name: Choose, type: select, proxies: [Test, Second]}\nrules:\n - DOMAIN-SUFFIX,example.com,DIRECT\n - DOMAIN,route.test,Choose\n - GEOIP,CN,DIRECT\n - GEOSITE,cn,DIRECT\n - PROCESS-NAME,io.flowvpn.probe,DIRECT\n - MATCH,Choose\ndns: {enable: true, listen: '0.0.0.0:5454', nameserver: [223.5.5.5]}\nexternal-controller: 0.0.0.0:9999\n";
+    JSONObject sample=Profile.parse(nativeYaml);
+    JSONObject policy=sample.getJSONObject("policy");
+    if(Policy.count(policy)!=6||policy.has("external-controller")||policy.getJSONObject("dns").has("listen"))throw new AssertionError();
+    JSONObject embedded=Profile.parse("proxy-providers:\n  Demo:\n    type: inline\n    payload:\n      - {name: Only, type: http, server: 127.0.0.1, port: 18081}\nproxy-groups:\n - {name: Choose, type: select, use: [Demo]}");
+    if(!"Only".equals(embedded.getJSONObject("policy").getJSONArray("proxy-groups").getJSONObject(0).getJSONArray("proxies").getString(0)))throw new AssertionError();
+    int relay=Check.port();
+    Profile.load(this,sample,new JSONObject().put("node",1).put("relayPort",relay),new JSONObject().put("relay","127.0.0.1"));
+    String now=new JSONObject(Profile.core.nativeQueryGroup("Choose","default")).getString("now");
+    if(!"Second".equals(now))throw new AssertionError("manual choice");
+    try(java.net.ServerSocket target=new java.net.ServerSocket(18081,2,java.net.InetAddress.getByName("127.0.0.1"));
+        java.net.Socket client=new java.net.Socket("127.0.0.1",relay)){
+     target.setSoTimeout(3000);
+     String auth=android.util.Base64.encodeToString(("flow:"+Profile.secret).getBytes("UTF-8"),android.util.Base64.NO_WRAP);
+     client.getOutputStream().write(("CONNECT route.test:443 HTTP/1.1\r\nHost: route.test:443\r\nProxy-Authorization: Basic "+auth+"\r\n\r\n").getBytes("UTF-8"));
+     try(java.net.Socket incoming=target.accept()){
+      incoming.setSoTimeout(2000);
+      if(!Check.line(incoming.getInputStream()).startsWith("CONNECT route.test:443 "))throw new AssertionError();
+      Log.i("FlowUI","rule to selected proxy via authenticated loopback passed");
+     }
+    }
+    Profile.core.nativeReset();
+    Profile.load(this,sample,new JSONObject().put("node",1).put("followGroups",true),new JSONObject());
+    if(!"Test".equals(new JSONObject(Profile.core.nativeQueryGroup("Choose","default")).getString("now")))throw new AssertionError("subscription choice");
+    Profile.core.nativeReset();
+    Log.i("FlowUI","native groups, manual override, GEOIP and GEOSITE passed");
     String linked="dns: {proxy-server-nameserver: ['https://dns.alidns.com/dns-query', 'http://example.invalid', '127.0.0.1']}\n"+yaml;
     Profile.importStream(this,new ByteArrayInputStream(linked.getBytes("UTF-8")),"https://example.invalid/list");
     Profile.importStream(this,new ByteArrayInputStream(yaml.getBytes("UTF-8")),"");
