@@ -23,10 +23,10 @@ public final class Tunnel extends VpnService implements TunInterface {
 
  Network upstream;
  String upstreamDns;
- static boolean requested(JSONObject s){return s.optBoolean("hot")||s.optBoolean("usb")||s.optBoolean("adb");}
+ static boolean requested(JSONObject s){return s.optBoolean("hot")||s.optBoolean("usb")||s.optBoolean("adb")||s.optBoolean("usbLink");}
  void stopSharing(){sharing.stop();endpoints="{}";}
  static void afterDisconnect(JSONObject s)throws JSONException{
-  if(!s.optBoolean("keepSharing"))s.put("hot",false).put("usb",false).put("adb",false);
+  if(!s.optBoolean("keepSharing"))s.put("hot",false).put("usb",false).put("adb",false).put("usbLink",false);
  }
  void syncSharing()throws Exception{
   JSONObject s=settings();
@@ -101,7 +101,7 @@ public final class Tunnel extends VpnService implements TunInterface {
  static JSONObject addresses(Context c,JSONObject s)throws Exception{
   JSONObject out=new JSONObject();
   if(s.optBoolean("adb"))out.put("adb","127.0.0.1");
-  if(!s.optBoolean("usb")&&!s.optBoolean("hot"))return out;
+  if(!s.optBoolean("usb")&&!s.optBoolean("hot")&&!s.optBoolean("usbLink"))return out;
   ConnectivityManager cm=c.getSystemService(ConnectivityManager.class);
   HashSet<String> upstream=new HashSet<>();
   for(Network n:cm.getAllNetworks()){
@@ -111,9 +111,15 @@ public final class Tunnel extends VpnService implements TunInterface {
    String name=face.getName();
    if(upstream.contains(name)||!face.isUp())continue;
    String key=name.matches("(rndis|usb|ncm)[0-9]+")?"usb":name.matches("(ap|wlan|swlan|softap)[0-9]+")?"hot":"";
-   if(key.isEmpty()||!s.optBoolean(key))continue;
-   for(InetAddress ip:Collections.list(face.getInetAddresses()))
-    if(ip instanceof Inet4Address&&ip.isSiteLocalAddress())out.put(key,ip.getHostAddress());
+   if(key.isEmpty())continue;
+   for(InterfaceAddress address:face.getInterfaceAddresses()){
+    InetAddress ip=address.getAddress();
+    if(!(ip instanceof Inet4Address)||!ip.isSiteLocalAddress())continue;
+    if(s.optBoolean(key))out.put(key,ip.getHostAddress());
+    int prefix=address.getNetworkPrefixLength();
+    if("usb".equals(key)&&s.optBoolean("usbLink")&&prefix>=24&&prefix<=30)
+     out.put("usbLink",ip.getHostAddress()).put("usbPrefix",prefix);
+   }
   }
   return out;
  }

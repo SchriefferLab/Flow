@@ -48,8 +48,48 @@ public class NetworkProbe extends android.app.Activity {
    }finally{Profile.core.nativeStopTun();}
   }
  }
+ // Loopback fixture for the real USB Link CONNECT path. No tethering or VPN changes.
+ void linkTest(){
+  Sharing sharing=new Sharing();
+  try(ServerSocket target=new ServerSocket(0,2,InetAddress.getByName("127.0.0.1"))){
+   InetAddress local=InetAddress.getByName("192.168.42.129");
+   if(!Sharing.usbPeer(local,InetAddress.getByName("192.168.42.130"),24)
+     ||Sharing.usbPeer(local,local,24)||Sharing.usbPeer(local,InetAddress.getByName("192.168.43.130"),24)
+     ||Sharing.usbPeer(local,InetAddress.getByName("192.168.42.128"),30)
+     ||Sharing.usbPeer(local,InetAddress.getByName("192.168.42.131"),30)
+     ||Sharing.usbPeer(local,InetAddress.getByName("192.168.42.135"),30))throw new AssertionError("subnet");
+   if(Tunnel.addresses(this,new JSONObject().put("usbLink",true)).has("usbLink"))throw new AssertionError("unexpected tether");
+   Log.i("FlowLink","USB subnet and no-interface checks passed");
+   int port=Check.port();
+   JSONObject p=Profile.parse("proxies:\n - {name: Demo, type: http, server: 127.0.0.1, port: "+target.getLocalPort()+"}");
+   Profile.load(this,p,new JSONObject().put("relayPort",port),new JSONObject().put("relay","127.0.0.1"));
+   Sharing.Relay relay=new Sharing.Relay("127.0.0.1",port,24){
+    boolean accepts(Socket client){return client.getInetAddress().isLoopbackAddress();}
+   };
+   sharing.relays.put("usbLink",relay);
+   target.setSoTimeout(25000);
+   Log.i("FlowLink","ready");
+   try(Socket server=target.accept()){
+    server.setSoTimeout(6000);
+    InputStream in=server.getInputStream();
+    if(!Check.line(in).startsWith("CONNECT example.invalid:443 "))throw new IOException("destination");
+    for(String header;(header=Check.line(in)).length()>0;){
+     if(header.toLowerCase(java.util.Locale.ROOT).startsWith("proxy-authorization:"))throw new IOException("unexpected credentials");
+    }
+    server.getOutputStream().write("HTTP/1.1 200 OK\r\n\r\n".getBytes("US-ASCII"));
+    if(!"ping".equals(Check.line(in)))throw new IOException("payload");
+    server.getOutputStream().write("Flow-Link-ok\r\n".getBytes("US-ASCII"));
+    if(!"close".equals(Check.line(in)))throw new IOException("close");
+    sharing.stop();
+    if(!relay.server.isClosed())throw new AssertionError("port still open");
+    Log.i("FlowLink","CONNECT, payload, credential isolation and close passed");
+   }
+  }catch(Throwable t){Log.e("FlowLink","failed",t);}
+  finally{sharing.stop();if(Profile.core!=null)Profile.core.nativeReset();runOnUiThread(this::finish);}
+ }
  public void onCreate(android.os.Bundle b){
   super.onCreate(b);
+  if(getIntent().getBooleanExtra("linkTest",false)){Profile.work.execute(this::linkTest);return;}
   if(getIntent().getBooleanExtra("benchmark",false)){
    new Thread(()->{
     try{

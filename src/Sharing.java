@@ -10,52 +10,96 @@ final class Sharing {
  final Map<String,Relay> relays=new HashMap<>();
  synchronized String sync(JSONObject ips,int port){
   JSONObject result=new JSONObject();
-  for(String key:new String[]{"hot","usb","adb"}){
+  for(String key:new String[]{"hot","usb","adb","usbLink"}){
    String ip=ips.optString(key);
+   int prefix="usbLink".equals(key)?ips.optInt("usbPrefix",-1):0;
+   if("usbLink".equals(key)&&(prefix<24||prefix>30))ip="";
    Relay old=relays.get(key);
-   if(old!=null&&(!ip.equals(old.ip)||port!=old.port||old.server.isClosed())){
+   if(old!=null&&(!ip.equals(old.ip)||port!=old.port||prefix!=old.prefix||old.server.isClosed())){
     old.close();relays.remove(key);
    }
    if(ip.isEmpty())continue;
    try{
-    if(!relays.containsKey(key))relays.put(key,new Relay(ip,port));
+    if(!relays.containsKey(key))relays.put(key,new Relay(ip,port,prefix));
     result.put(key,ip);
    }catch(Exception ignored){}
   }
   return result.toString();
  }
  void stop(){sync(new JSONObject(),0);}
+ // USB Link speaks plain HTTP proxy to the RNDIS gateway, without credentials.
+ // Restrict this opt-in listener to the USB subnet. Never accept the phone itself.
+ static boolean usbPeer(InetAddress local,InetAddress peer,int prefix){
+  if(prefix<24||prefix>30||!(local instanceof Inet4Address)||!(peer instanceof Inet4Address)
+    ||!local.isSiteLocalAddress()||local.equals(peer))return false;
+  byte[] a=local.getAddress(),b=peer.getAddress();
+  int mask=(1<<(32-prefix))-1;
+  return a[0]==b[0]&&a[1]==b[1]&&a[2]==b[2]&&((a[3]^b[3])&~mask)==0
+    &&(b[3]&mask)!=0&&(b[3]&mask)!=mask;
+ }
+ static void authorizeHttp(InputStream from,OutputStream to)throws IOException{
+  // Only the private loopback hop receives Flow's authorization header.
+  ByteArrayOutputStream request=new ByteArrayOutputStream();
+  int end=0;
+  while(end!=0x0d0a0d0a){
+   int ch=from.read();
+   if(ch<0||ch==0||request.size()>=32768)throw new IOException();
+   request.write(ch);end=(end<<8)|ch;
+  }
+  String[] lines=request.toString("ISO-8859-1").split("\r\n");
+  if(lines.length==0||!lines[0].matches("(CONNECT [^\\s/]+:[0-9]{1,5}|[A-Z]+ http://\\S+) HTTP/1\\.[01]"))throw new IOException();
+  StringBuilder header=new StringBuilder(lines[0]).append("\r\n");
+  for(int i=1;i<lines.length;i++){
+   String field=lines[i];
+   int colon=field.indexOf(':');
+   if(colon<1||field.contains("\r")||field.contains("\n")||Character.isWhitespace(field.charAt(0)))throw new IOException();
+   if(!"Proxy-Authorization".equalsIgnoreCase(field.substring(0,colon).trim()))header.append(field).append("\r\n");
+  }
+  String auth=android.util.Base64.encodeToString(("flow:"+Profile.secret).getBytes("UTF-8"),android.util.Base64.NO_WRAP);
+  header.append("Proxy-Authorization: Basic ").append(auth).append("\r\n\r\n");
+  to.write(header.toString().getBytes("ISO-8859-1"));
+ }
  static class Relay {
   final String ip;
-  final int port;
+  final int port,prefix;
   final ServerSocket server;
   final Set<Socket> sockets=ConcurrentHashMap.newKeySet();
-  Relay(String host,int dest)throws IOException{
+  Relay(String host,int dest,int prefix)throws IOException{
+   this.prefix=prefix;
    ip=host;port=dest;
-   server=new ServerSocket(7897,24,InetAddress.getByName(host));
+   server=new ServerSocket(prefix==0?7897:27890,24,InetAddress.getByName(host));
    Check.workers.execute(()->{
     try{
      while(!server.isClosed()){
       Socket client=server.accept();
-      if(sockets.size()>=128){client.close();continue;}
+      if(sockets.size()>=128||!accepts(client)){client.close();continue;}
       sockets.add(client);
       Check.workers.execute(()->connect(client));
      }
     }catch(IOException e){close();}
    });
   }
+  boolean accepts(Socket client){
+   return prefix==0||usbPeer(client.getLocalAddress(),client.getInetAddress(),prefix);
+  }
   void connect(Socket client){
    Socket core=new Socket();sockets.add(core);
    try{
     if(server.isClosed())return;
     core.connect(new InetSocketAddress("127.0.0.1",port),2000);
+    InputStream incoming=new BufferedInputStream(client.getInputStream(),8192);
+    if(prefix!=0){
+     client.setSoTimeout(8000);
+     authorizeHttp(incoming,core.getOutputStream());
+    }
     client.setSoTimeout(180000);core.setSoTimeout(180000);
-    Check.workers.execute(()->copy(client,core));copy(core,client);
+    InputStream outgoing=core.getInputStream();
+    Check.workers.execute(()->copy(incoming,client,core));copy(outgoing,core,client);
    }catch(IOException ignored){}finally{drop(client);drop(core);}
   }
-  void copy(Socket a,Socket b){
+  void copy(InputStream in,Socket a,Socket b){
    try{
-    InputStream in=a.getInputStream();OutputStream out=b.getOutputStream();
+    OutputStream out=b.getOutputStream();
     byte[] buf=new byte[32768];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);
    }catch(IOException ignored){}finally{drop(a);drop(b);}
   }

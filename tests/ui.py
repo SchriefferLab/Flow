@@ -26,18 +26,25 @@ with sync_playwright() as w:
     ui=Path('assets/index.html').read_text(encoding='utf8')
     p.set_content(ui.replace('<body>','<body>'+mock))
     assert not p.locator('#flow-ios.night').count()
-    act('settings','share','usb','adb')
+    act('settings','share','usbLink')
+    assert p.locator('[data-a=tetherSettings]').count()
+    p.evaluate("vpnState(Date.now(),false,{usbLink:'192.168.42.1'},'demo','线路可用')")
+    assert '192.168.42.1:27890' in p.locator('.sheet').inner_text()
+    assert not p.locator('[data-a=rotate]').count()
+    assert not p.locator('[data-a=connect]').count()
+    act('usb','adb')
     p.evaluate("vpnState(Date.now(),false,{adb:'127.0.0.1'},'demo','线路可用')")
     assert '127.0.0.1:17897' in p.locator('.sheet').inner_text()
     p.evaluate("vpnState(Date.now(),false,{},'demo');vpnState(0,false,{},'demo')")
     assert p.locator('[data-a=usb]').get_attribute('aria-checked')=='false'
     assert p.locator('[data-a=adb]').get_attribute('aria-checked')=='false'
-    act('keepSharing','hot','usb','adb')
+    assert p.locator('[data-a=usbLink]').get_attribute('aria-checked')=='false'
+    act('keepSharing','hot','usb','adb','usbLink')
     p.evaluate("vpnState(Date.now(),false,{},'demo');vpnState(0,false,{},'demo')")
-    for key in ['usb','hot','adb']:
+    for key in ['usb','hot','adb','usbLink']:
         assert p.locator('[data-a='+key+']').get_attribute('aria-checked')=='true'
     assert '分钟' not in p.locator('.sheet').inner_text()
-    act('adb','usb','hot','keepSharing','close','close')
+    act('usbLink','adb','usb','hot','keepSharing','close','close')
     act('nodes')
     assert p.evaluate('goBack()')
     p.locator('.sheet').wait_for(state='hidden')

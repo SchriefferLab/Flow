@@ -321,7 +321,7 @@ const valid=d=>typeof d==='string'&&d.length<=120&&/^(?:[a-z0-9](?:[a-z0-9-]{0,6
 const stacks={mips:'MIPS',system:'System',mixed:'Mixed',gvisor:'gVisor'}
 let ruleCounts=[0,0]
 function policyStatus(){return !s.usePolicy?'已关闭':s.global||s.multi?'暂停分流':ruleCounts[outlet()<linkCount?0:1]+' 条'}
-Object.assign(s,{stack:'mips',usePolicy:true,followGroups:false,doh:false,v6:false,auto:false,failover:false,multi:false,entry:-1,keepSharing:false,split:false,exclude:false,selected:[],hot:false,usb:false,adb:false,fallback:true,domains:[]},JSON.parse(api.state()))
+Object.assign(s,{stack:'mips',usePolicy:true,followGroups:false,doh:false,v6:false,auto:false,failover:false,multi:false,entry:-1,keepSharing:false,split:false,exclude:false,selected:[],hot:false,usb:false,usbLink:false,adb:false,fallback:true,domains:[]},JSON.parse(api.state()))
 if(api.night)s.dark=api.night()
 let importParent='',previewData=null,active=-1,report='等待连接',speed='',phaseLabel='未连接',totals=[0,0,0,0]
 const size=b=>b>=1048576?(b/1048576).toFixed(2)+' MB':(b/1024).toFixed(1)+' KB'
@@ -344,7 +344,7 @@ window.previewUpdate=data=>{
 function openImport(){importParent=screen;screen='import'}
 let edit=-1,page=0,draft='',via=true
 const count=()=>s.selected.length
-const sharing=()=>[s.hot?'热点':'',s.usb?'USB':'',s.adb?'ADB':''].filter(Boolean).join(' + ')
+const sharing=()=>[s.usbLink?'Link':'',s.hot?'热点':'',s.usb?'USB':'',s.adb?'ADB':''].filter(Boolean).join(' + ')
 const toggle=(a,l,on,disabled=false)=>`<button class="row" data-a="${a}" role="switch" aria-checked="${on}" ${disabled?'disabled':''}><span class="grow">${l}</span><span class="switch"><i></i></span></button>`
 const segment=(one,two,flag,a,b)=>`<div class="segment"><button data-a="${a}" aria-pressed="${!flag}">${one}</button><button data-a="${b}" aria-pressed="${flag}">${two}</button><i class="slider"></i></div>`
 const block=html=>'<div class="group compact">'+html+'</div>'
@@ -466,7 +466,7 @@ if(screen==='review'){
  content=heading('本次流量')+block(summary('本次下载',size(totals[1]))+summary('本次上传',size(totals[0]))+summary('实时速度','↓ '+size(totals[3])+'/s　↑ '+size(totals[2])+'/s'))+
 
  heading('分流预览')+block(summary('应用范围',scope)+summary('默认处理',s.global?'全局代理':s.fallback?'未匹配走代理':'未匹配直连')+summary('域名规则',s.global?'暂停':s.domains.length+' 条')+summary('订阅规则',policyStatus())+summary('协议栈',stacks[s.stack])+summary('DNS',s.doh?'加密 · 经代理':s.usePolicy?'按配置解析':s.v6?'加密 · 直连':'内核默认')+summary('地址族',s.v6?'双栈 · 未验证':'仅 IPv4'))+
- heading('网络状态')+block(summary('连接状态',phaseLabel)+summary('最近验证',report)+summary('共享网卡',[addresses.hot?'热点':'',addresses.usb?'USB':'',addresses.adb?'ADB':''].filter(Boolean).join(' + ')||'未监听')+action('diagnose',started?'重新诊断':'测试当前节点')+action('copy','复制脱敏诊断'))+
+ heading('网络状态')+block(summary('连接状态',phaseLabel)+summary('最近验证',report)+summary('共享网卡',[addresses.usbLink?'USB Link':'',addresses.hot?'热点':'',addresses.usb?'USB':'',addresses.adb?'ADB':''].filter(Boolean).join(' + ')||'未监听')+action('diagnose',started?'重新诊断':'测试当前节点')+action('copy','复制脱敏诊断'))+
  heading('线路测速')+block(action('speed','完整测速 · 下载约 5 MB')+(speed?summary('链路结果',speed):''))
 
 }else if(screen==='policy'){
@@ -492,9 +492,12 @@ heading('应用列表 · 已选 '+count()+' 个')+'<div role=alert class="hint a
 block(apps.map((name,i)=>`<button class="row" aria-pressed="${s.selected.includes(packages[i])}" data-a="app${i}">${preview?'<span class="badge">'+name[0]+'</span>':'<img class="appIcon" width="36" height="36" alt="" loading="lazy" src="https://icons.flow.invalid/'+encodeURIComponent(packages[i])+'">'}<span class="grow">${name}</span>${s.selected.includes(packages[i])?icon('check',21,'var(--blue)'):''}</button>`).join('')):'')
 }else if(screen==='share'){
 title='网络共享'
-content=heading('共享方式')+block(['hot','usb','adb'].map((k,i)=>toggle(k,['热点共享代理','USB 共享代理','数据线直连 · ADB'][i],s[k])+(s[k]?'<div class="row sub" data-help="共享网卡" aria-label="共享网卡">'+(!started?'等待 VPN 连接':addresses[k]?(k==='adb'?'电脑端 127.0.0.1:17897':addresses[k]+':7897'):phaseLabel!=='线路可用'?'等待线路验证':'等待可用网卡')+'</div>':'')).join(''))+
+const linkState=!started?'等待 VPN 连接':phaseLabel!=='线路可用'?'等待线路验证':addresses.usbLink?addresses.usbLink+':27890':'等待 USB 网络共享'
+content=heading('电脑直连')+block(toggle('usbLink','USB Link · 免密',s.usbLink)+
+ (s.usbLink?summary('USB Link 状态',linkState)+(!addresses.usbLink?action('tetherSettings','打开系统网络共享'):''):''))+
+heading('手动代理')+block(['hot','usb','adb'].map((k,i)=>toggle(k,['热点共享代理','USB 共享代理','数据线直连 · ADB'][i],s[k])+(s[k]?'<div class="row sub" data-help="共享网卡" aria-label="共享网卡">'+(!started?'等待 VPN 连接':addresses[k]?(k==='adb'?'电脑端 127.0.0.1:17897':addresses[k]+':7897'):phaseLabel!=='线路可用'?'等待线路验证':'等待可用网卡')+'</div>':'')).join(''))+
 heading('共享偏好')+block(toggle('keepSharing','断开 VPN 后保留共享',s.keepSharing))+
-(sharing()&&started?heading('代理信息')+block(summary('协议','HTTP / SOCKS5')+summary('用户名','flow')+summary('密码',pass)+action('rotate','更换密码并断开旧连接')):sharing()?'<button class="cta" data-a="connect">连接 VPN</button>':'')
+((s.usb||s.hot||s.adb)&&started?heading('手动代理信息')+block(summary('协议','HTTP / SOCKS5')+summary('用户名','flow')+summary('密码',pass)+action('rotate','更换密码并断开旧连接')):sharing()&&!started?'<button class="cta" data-a="connect">连接 VPN</button>':'')
 }else if(screen==='nodes'){
 title='选择节点'
 const tools=editingNodes?editTools():
@@ -651,7 +654,7 @@ if(!nodes[0][0]){openImport();render();return}
 if(!busy)api.power()
 }
 window.vpnState=(time,pending,ips,key,label='未连接',idx=-1,detail='',result='',checking=false)=>{
-if(started&&!time&&!s.keepSharing){s.hot=false;s.usb=false;s.adb=false}
+if(started&&!time&&!s.keepSharing){s.hot=false;s.usb=false;s.usbLink=false;s.adb=false}
 phaseLabel=label;active=idx;report=detail;speed=result
 readouts[1].querySelector('.status').textContent=label
 siteStatus(pending?'连接中…':!time?'未连接':checking===true?'检测中…':label==='线路可用'?'可用':label==='验证失败'||label==='网络不可用'?'不可用':'检测中…')
@@ -765,7 +768,10 @@ line:'配置自动选线、故障切换、双跳与 DNS。更改网络协议时�
 tools:'查看本次连接的上传、下载与分流范围。可手动验证线路，或者下载测试数据测量速度。',
 policy:'为指定域名设置直连或代理。未匹配的请求由页面下方的默认选项决定。',
 apps:'选择哪些手机应用进入 Flow。共享设备使用单独的代理入口，不受手机应用名单影响。',
-share:'数据线直连需运行电脑端工具，其他方式请先打开系统热点或 USB 网络共享，再开启对应代理。在另一台设备上填写这里显示的地址、端口、用户名和密码。',
+share:'使用 USB Link 时开启电脑直连和系统 USB 网络共享即可。手动代理使用单独的地址和密码。',
+usbLink:'仅连接可信电脑。打开系统 USB 网络共享后，电脑上的 USB Link 会使用手机 USB 网关的 27890 端口，无需密码或 USB 调试。关闭开关会断开现有连接。',
+'USB Link 状态':'显示手机 USB 接口的 HTTP 代理监听地址。电脑端只保留一部手机开启 USB 网络共享。在 USB Link 里选择 GPT 专用或全局模式。',
+tetherSettings:'前往安卓系统设置开启 USB 网络共享。若电脑正在通过另一部手机联网，请先避免两部手机同时开启 USB 网络共享。',
 import:'支持 HTTPS 订阅和本地 Clash 文件。两种来源各保存一组节点，确认导入后只更新同一来源。',
 light:'使用浅色背景和深色文字。外观选择会保存在手机上，重新打开仍然有效。',
 dark:'使用深蓝背景和浅色文字，适合较暗的环境。切换外观不会重新连接 VPN。',
@@ -782,7 +788,7 @@ exclude:'勾选的应用不进入 VPN，其他应用按当前模式处理。系�
 app:'点按切换勾选状态。仅所选模式下，勾选表示进入 VPN；排除模式下，勾选表示直连。',
 hot:'在系统开启热点后，让已连接热点的设备手动使用 Flow 代理。仅接管设置了代理的 TCP 流量，未设置的应用可能直连。',
 usb:'使用数据线连接电脑并开启系统 USB 网络共享。在电脑设置 HTTP 或 SOCKS5 代理，地址和端口以此处显示为准。',
-adb:'仅供已授权的调试电脑使用。在电脑运行 Flow-USB.cmd，选择这部手机，然后为需要联网的应用设置代理。无需开启系统 USB 网络共享。用完请关闭此项。',
+adb:'供手动转发 17897 到手机 7897 的调试电脑使用。使用 USB Link 时无需开启此项。',
 keepSharing:'关闭时，断开 VPN 会清除共享开关。开启后保留开关和加密保存的密码，断线暂停转发，线路恢复并验证通过后继续。',
 rotate:'立即更换共享密码并断开旧连接。已连接的电脑或平板需要填写新密码才能再次使用代理。',
 connect:'启动手机 VPN。只有线路验证通过且识别到对应网卡，才会开始共享。',
@@ -872,7 +878,7 @@ function explain(el){
  if(el.querySelector('input')){const field=el.querySelector('input');key=field.id==='url'?'add':'new';title=field.placeholder}
  if(!key&&/^(链接订阅|本地文件) · /.test(title))key='nodes'
  if(!key&&title.startsWith('应用列表'))key='app'
- if(!key)key=({'关于作者':'author','连接设置':'nodes','功能设置':'settings','订阅':'import','偏好设置':'dark','线路选择':'auto','代理链路':'multi','订阅分流':'usePolicy','转发方式':'stack','网络协议':'doh','本次流量':'tools','分流预览':'policy','网络状态':'diagnose','线路测速':'speed','处理方式':'proxy','代理范围':'split','名单模式':'include','共享方式':'share','共享偏好':'keepSharing','代理信息':'协议','本地文件':'file','更新概览':'accept','实时速度':'down','最近验证':'diagnose','连接状态':'diagnose','DNS':'doh','链路结果':'speed','出口':'nodes','导入方式':'import','新列表':'accept','当前模式':'resume','模式':'rules','双跳入口':'multi','当前出口':'multi','未匹配的流量':'policy','订阅链接':'add','匹配域名':'new'})[title]||title
+ if(!key)key=({'关于作者':'author','连接设置':'nodes','功能设置':'settings','订阅':'import','偏好设置':'dark','线路选择':'auto','代理链路':'multi','订阅分流':'usePolicy','转发方式':'stack','网络协议':'doh','本次流量':'tools','分流预览':'policy','网络状态':'diagnose','线路测速':'speed','处理方式':'proxy','代理范围':'split','名单模式':'include','电脑直连':'usbLink','手动代理':'share','手动代理信息':'协议','共享方式':'share','共享偏好':'keepSharing','代理信息':'协议','本地文件':'file','更新概览':'accept','实时速度':'down','最近验证':'diagnose','连接状态':'diagnose','DNS':'doh','链路结果':'speed','出口':'nodes','导入方式':'import','新列表':'accept','当前模式':'resume','模式':'rules','双跳入口':'multi','当前出口':'multi','未匹配的流量':'policy','订阅链接':'add','匹配域名':'new'})[title]||title
  const text=guide[key]
  if(typeof text!=='string')return
  assist.querySelector('h3').textContent=title
@@ -963,7 +969,8 @@ else if(a.startsWith('via')){
  s.node=outlet();s.entry=candidate;s.multi=true;screen='line'
 }
 
-else if(['hot','usb','adb','split','keepSharing'].includes(a)){s[a]=!s[a]}
+else if(a==='tetherSettings'){api.tool?.(a);return}
+else if(['usbLink','hot','usb','adb','split','keepSharing'].includes(a)){s[a]=!s[a]}
 else if(a==='import'||(a==='nodes'&&!nodes[0][0]))openImport()
 else if(/^app\d+$/.test(a)){let pkg=packages[Number(a.slice(3))];s.selected=s.selected.includes(pkg)?s.selected.filter(x=>x!==pkg):s.selected.concat(pkg)}
 else if(a==='include'||a==='exclude')s.exclude=a==='exclude'
@@ -1009,7 +1016,7 @@ if(a.startsWith('pick')&&started){
  siteStatus('检测中…')
  api.tool?.('pick')
 }else if(a==='close'&&!screen)homeOpened()
-if(['hot','usb','adb'].includes(a))api.tool?.('sharing')
+if(['usbLink','hot','usb','adb'].includes(a))api.tool?.('sharing')
 const destination=screen?bodyPage.querySelector('[data-a="'+a+'"]')||bodyPage.querySelector('button'):home.querySelector('[data-a="'+(a==='close'||a.startsWith('pick')?lastTrigger:a)+'"]')
 if(e.detail===0)destination?.focus({preventScroll:true})
 }

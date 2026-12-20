@@ -262,6 +262,14 @@ public class Main extends Activity {
      last="";
      return;
     }
+    if(action.equals("tetherSettings")){
+     try{startActivity(new Intent("android.settings.TETHER_SETTINGS"));}
+     catch(RuntimeException unavailable){
+      try{startActivity(new Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS));}
+      catch(RuntimeException ignored){toast("请在系统设置中打开 USB 网络共享");}
+     }
+     return;
+    }
     if(action.equals("sharing")){
      if(t!=null&&!Tunnel.pending)try{
       t.syncSharing();
