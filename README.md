@@ -2,23 +2,19 @@
 
 Flow 是一款面向 Android 9 及以上 ARM64 设备的个人 VPN 客户端。它使用 Android VpnService 和 Mihomo，支持 Clash YAML 订阅、本地文件导入、分应用代理、域名规则、双跳和局域网代理共享。
 
-[下载 v0.9.2 正式版 APK](https://github.com/SchriefferLab/Flow/releases/download/v0.9.2/Flow-0.9.2-arm64-release.apk) · [版本说明与校验文件](https://github.com/SchriefferLab/Flow/releases/tag/v0.9.2)
+[下载 v1.0.4 正式版 APK](https://github.com/SchriefferLab/Flow/releases/download/v1.0.4/Flow-1.0.4-arm64-release.apk) · [版本说明与校验文件](https://github.com/SchriefferLab/Flow/releases/tag/v1.0.4)
+
+[配套电脑端 USB Link 1.5.2](https://github.com/SchriefferLab/USB-ChatGPT/releases/tag/v1.5.2) 可让指定应用经 USB 使用手机代理，电脑同时保留有线或 Wi-Fi 连接。
 
 项目不提供节点或订阅。使用前请准备自己的配置。
 
 ## 安装与升级
 
-- 适用于 Android 9 及以上的 ARM64 设备，包名为 `io.flowvpn.mobile`，版本码为 12。
+- 适用于 Android 9 及以上的 ARM64 设备，包名为 `io.flowvpn.mobile`，版本码为 18。
 - 此版本使用独立的正式签名，包含从此前本地测试签名到正式签名的轮换记录。使用原测试版的用户可先尝试覆盖安装。若系统拒绝升级，请先保留原安装和订阅来源，卸载会清除本地配置。
 - 正式版签名证书 SHA-256 为 `1f9cfde6cd1e6f74506465c58b63aad328c4fb8ee721676eb01aec63af1c6793`。安装包文件的 SHA-256 见发布页的 `SHA256SUMS.txt`。
 
-## v0.9.2 更新
-
-选择节点时，左侧可编辑，右侧可测速。编辑支持跨来源勾选、分组全选和全部选中。批量删除需要再次确认，未删除节点保留对应的测速结果。
-
-首次启动为浅色。可在设置中选择浅色或深色，手动选择会保留。
-
-## 1.0.4 本地测试（版本码 18）
+## 1.0.4 正式版（版本码 18）
 
 已移除 ADB 共享。使用 USB Link 时只需要开启系统 USB 网络共享与 Flow 内的 USB Link。无需调试授权。自动选线最多额外下载 192 KiB 测试内容，手动选线不会触发这项测试。
 
@@ -80,7 +76,7 @@ USB Link 1.5 和 2.0 的网关识别依赖 Windows 的 RNDIS 网卡，请只保�
 
 ## 在 Windows 上构建
 
-PowerShell 7.4+、JDK 17、Android SDK 34、Build Tools 34.0.0、Python 3、curl。设置 JAVA_HOME、ANDROID_HOME，项目目录运行 `pwsh -File build.ps1`。首次下载固定 SHA256 的依赖并生成本地调试签名。输出 build/Flow-0.9.3-arm64.apk。自行构建的测试包与正式版签名不同，不能直接覆盖正式版。维护者使用 `-Release` 和本地签名材料生成正式 APK，仓库不包含任何签名密钥。
+PowerShell 7.4+、JDK 17、Android SDK 34、Build Tools 34.0.0、Python 3、curl。设置 JAVA_HOME、ANDROID_HOME，项目目录运行 `pwsh -File build.ps1`。首次下载固定 SHA256 的依赖并生成本地调试签名。输出 build/Flow-1.0.4-arm64.apk。自行构建的测试包与正式版签名不同，不能直接覆盖正式版。维护者使用 `-Release` 和本地签名材料生成正式 APK，仓库不包含任何签名密钥。
 
 ```powershell
 git clone https://github.com/SchriefferLab/Flow.git
