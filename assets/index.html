@@ -172,6 +172,10 @@ html,body,#flow-stage{margin:0;padding:0;height:100%;overflow:hidden}
 #flow-ios .segment .slider{position:absolute;left:3px;top:3px;bottom:3px;width:calc(50% - 3px);border-radius:10px;background:var(--track);box-shadow:0 1px 4px #1628441c;z-index:-1;transition:transform .26s cubic-bezier(.22,.76,.28,1)}
 #flow-ios .segment button:nth-child(2)[aria-pressed=true]~.slider{transform:translateX(100%)}
 #flow-ios .segment button{flex:1;white-space:nowrap}
+#flow-ios .themePicker{--gap:3px;--outer:22px;background:transparent;border-radius:var(--outer);box-shadow:none}
+#flow-ios .themePicker .segment{padding:var(--gap);border-radius:inherit;overflow:hidden}
+#flow-ios .themePicker .segment button,#flow-ios .themePicker .slider{border-radius:calc(var(--outer) - var(--gap))}
+#flow-ios .themePicker .slider{inset:var(--gap) auto var(--gap) var(--gap);width:calc(50% - var(--gap));box-shadow:none}
 #flow-ios .label{font-size:13px;font-weight:500;margin:15px 28px 8px}
 #flow-ios .label:first-of-type,#flow-ios .bar+.label{margin-top:0}
 #flow-ios .homeOptions{padding-bottom:12px}
@@ -507,7 +511,7 @@ content='<div class="nodeTools">'+tools+'</div>'+
 nodeGroup('链接订阅',0,linkCount)+nodeGroup('本地文件',linkCount,nodes.length)
 }else if(screen==='settings'){
 title='设置'
-content=heading('功能设置')+shortcuts()+'<div class="label">订阅</div>'+block('<button class="row" data-a="import"><span class="grow">'+(nodes[0][0]?'管理订阅':'添加订阅')+'</span><small>'+(nodes[0][0]?nodes.length+' 个节点':'Clash')+'</small>'+chevron+'</button>')+'<div class="label">偏好设置</div>'+block(segment('浅色模式','深色模式',s.dark,'light','dark'))+
+content=heading('功能设置')+shortcuts()+'<div class="label">订阅</div>'+block('<button class="row" data-a="import"><span class="grow">'+(nodes[0][0]?'管理订阅':'添加订阅')+'</span><small>'+(nodes[0][0]?nodes.length+' 个节点':'Clash')+'</small>'+chevron+'</button>')+'<div class="label">偏好设置</div>'+'<div class="group compact themePicker">'+segment('浅色模式','深色模式',s.dark,'light','dark')+'</div>'+
  heading('关于作者')+block('<button class="row author" data-a="author"><img width="40" height="40" alt="" src="author.jpg"><span class="grow">SchriefferLab</span><small>GitHub</small>'+chevron+'</button>')
 }else{
 title='Clash 订阅';done='返回'
